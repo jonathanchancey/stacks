@@ -26,7 +26,7 @@ let
 in
 stdenvNoCC.mkDerivation rec {
   pname = "flate";
-  version = "0.8.0";
+  version = "0.8.1";
 
   src = fetchurl {
     url = "https://github.com/home-operations/flate/releases/download/v${version}/flate_${version}_${platform.archive}.tar.gz";
