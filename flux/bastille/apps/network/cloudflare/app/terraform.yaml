@@ -6,7 +6,7 @@ metadata:
   name: cloudflare
 spec:
   interval: 1h
-  approvePlan: auto
+  approvePlan: ""
   runnerPodTemplate:
     spec:
       env:
