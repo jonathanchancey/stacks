@@ -28,7 +28,7 @@ spec:
   values:
     controllers:
       miniflux:
-        strategy: RollingUpdate
+        strategy: Recreate
         labels:
           postgres: "true"
         annotations:
