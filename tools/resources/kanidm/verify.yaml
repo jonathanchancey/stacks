@@ -1,0 +1,82 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/batch/job_v1.json
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kanidm-upgrade-verify
+  namespace: auth-system
+  labels:
+    stacks.chancey.dev/cleanup: required
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        stacks.chancey.dev/cleanup: required
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: stage-database
+          image: ghcr.io/home-operations/busybox:1.38.0@sha256:ff88728f0d5fe50a9984f6cc04d7d1185590b628f29ef4e6a3ec8cae7169e0c8
+          command:
+            - sh
+            - -ec
+            - |
+              test -s /restore/kanidm.db
+              cp /restore/kanidm.db* /scratch/
+              mkdir /scratch/tls
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: restore
+              mountPath: /restore
+              readOnly: true
+            - name: scratch
+              mountPath: /scratch
+        - name: generate-test-tls
+          image: &kanidm docker.io/kanidm/server:1.12.1@sha256:204f7b3969a2930532918c59f2e735043e79c55c0e684cb14b354f76e35c8688
+          command: [kanidmd, cert-generate]
+          env: &config
+            - name: KANIDM_DOMAIN
+              value: idm.chancey.dev
+            - name: KANIDM_ORIGIN
+              value: https://idm.chancey.dev
+            - name: KANIDM_BINDADDRESS
+              value: 127.0.0.1:8443
+            - name: KANIDM_DB_PATH
+              value: /scratch/kanidm.db
+            - name: KANIDM_ADMIN_BIND_PATH
+              value: /scratch/kanidmd.sock
+            - name: KANIDM_TLS_CHAIN
+              value: /scratch/tls/tls.crt
+            - name: KANIDM_TLS_KEY
+              value: /scratch/tls/tls.key
+          securityContext: *restricted
+          volumeMounts: &scratch
+            - name: scratch
+              mountPath: /scratch
+      containers:
+        - name: configtest
+          image: *kanidm
+          command: [kanidmd, configtest]
+          env: *config
+          securityContext: *restricted
+          volumeMounts: *scratch
+      volumes:
+        - name: restore
+          persistentVolumeClaim:
+            claimName: kanidm-upgrade-restore
+        - name: scratch
+          emptyDir:
+            sizeLimit: 2Gi
