@@ -11,22 +11,22 @@ let
   platforms = {
     aarch64-darwin = {
       archive = "darwin_arm64";
-      hash = "sha256-+MW+XqRh8hm+sxUCuOfTuZcoEl8C/kVMb4q57khNiGc=";
+      hash = "sha256-zGTBDjFdFjBmcZqWLjKE2UbqfHlPCTzAbkdGTAVkKas=";
     };
     aarch64-linux = {
       archive = "linux_arm64";
-      hash = "sha256-XIYDpUQSv8zEhxe5UyfspHxQMwKDi6OIEvN0sdSZcG0=";
+      hash = "sha256-9zl+xPC8XdSQYZSXM4wEsHcaWYFMh1vhBN733Dwm50E=";
     };
     x86_64-linux = {
       archive = "linux_amd64";
-      hash = "sha256-c04zDjxsOsOseHtiEEf8SIl+kKHW+KChTXyylBmItJ4=";
+      hash = "sha256-BKzn6uOn9O07NjbOCK619RRoZkdlAQBcgg773gZW8qE=";
     };
   };
   platform = platforms.${stdenvNoCC.hostPlatform.system};
 in
 stdenvNoCC.mkDerivation rec {
   pname = "flate";
-  version = "0.8.1";
+  version = "0.8.2";
 
   src = fetchurl {
     url = "https://github.com/home-operations/flate/releases/download/v${version}/flate_${version}_${platform.archive}.tar.gz";
