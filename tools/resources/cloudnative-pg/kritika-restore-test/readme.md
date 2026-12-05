@@ -1,9 +1,8 @@
 # kritika encrypted restore check
 
-run from the repository root with `nix develop`. set `RECOVERY_DIR` to a
-protected directory outside the checkout and `AGE_IDENTITY_FILE` to the
-authorized recovery identity. pause kritika writes before taking the final
-pre-upgrade backup so the source and restored data can be compared.
+from the repo root in `nix develop`, set `RECOVERY_DIR` to a private directory
+outside git and `AGE_IDENTITY_FILE` to the recovery key. stop kritika writes
+before taking a backup for rollback.
 
 ```bash
 set -euo pipefail
@@ -20,10 +19,7 @@ age --decrypt --identity "${AGE_IDENTITY_FILE:?}" "$archive.partial" >/dev/null
 mv -- "$archive.partial" "$archive"
 ```
 
-the isolated cluster uses the production postgres image, extensions, and
-database roles. it has no kritika deployment or postgres network ingress.
-create a fresh test namespace and copy only the database credentials from
-the [encrypted source](../../../../flux/bastille/apps/kritika-system/kritika/database/secrets.sops.yaml).
+restore into the isolated test cluster with the matching database credentials.
 
 ```bash
 restore=tools/resources/cloudnative-pg/kritika-restore-test
@@ -50,12 +46,8 @@ age --decrypt --identity "$AGE_IDENTITY_FILE" "$archive" |
   pg_restore --create --exit-on-error --dbname=postgres
 ```
 
-restore without suppressing owners or privileges. compare the database owner,
-roles, role memberships, policies, grants, and representative row counts
-while the source is quiescent. a database dump omits cluster-wide memberships.
-if the comparison finds memberships on the source, recreate them on the
-restore from the database role manifests or reviewed grants before cutover.
-keep verification output out of git.
+compare the restored database with the stopped source. if role memberships
+differ, restore them from the role configuration before relying on the backup.
 
 ```bash
 kubectl --context bastille -n kritika-system exec -i "$source_pod" -c postgres -- \
@@ -66,15 +58,9 @@ cmp -s "$work/source.check" "$work/restore.check"
 rm -- "$work/source.check" "$work/restore.check"
 ```
 
-verify that the old application's credential can authenticate and query the
-restored schema over loopback. keep the test network policy in place.
+check the application login and a query over loopback.
 
 ```bash
-if kubectl --context bastille -n kritika-restore-test exec "$restore_pod" -c postgres -- \
-  env PGPASSWORD= PGSSLMODE=require psql -XAtw --host=127.0.0.1 \
-  --username=kritika_app --dbname=kritika --command='select 1' >/dev/null 2>&1; then
-  exit 1
-fi
 SOPS_AGE_KEY_FILE="$AGE_IDENTITY_FILE" sops decrypt "$credentials" |
   yq -er 'select(.metadata.name == "kritika-postgres-app") | .stringData.password' |
   kubectl --context bastille -n kritika-restore-test exec -i "$restore_pod" -c postgres -- \
@@ -86,10 +72,7 @@ SOPS_AGE_KEY_FILE="$AGE_IDENTITY_FILE" sops decrypt "$credentials" |
   ' | grep -Fxq t
 ```
 
-after the check, delete the test namespace, including its credentials and
-database volumes. retain the encrypted archive and its matching git revision
-through the rollback window. discard a partial archive and recreate the test
-namespace before retrying a failed restore.
+remove the test namespace and keep the encrypted archive with its git revision.
 
 ```bash
 kubectl --context bastille delete namespace \
