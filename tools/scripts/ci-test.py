@@ -181,7 +181,10 @@ class SharedChartRendering(unittest.TestCase):
 
             for name, manifests in (("shared", ["source.yaml", "chart.yaml"]), ("app", ["release.yaml"])):
                 prefix = f"flux/bastille/apps/media/{name}"
-                write(f"{prefix}/ks.yaml", kustomization(name))
+                ks = kustomization(name)
+                if name == "app":
+                    ks["spec"]["dependsOn"] = [{"name": "shared", "namespace": "media"}]
+                write(f"{prefix}/ks.yaml", ks)
                 write(f"{prefix}/app/kustomization.yaml", {
                     "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "resources": manifests,
                 })
