@@ -1,0 +1,7 @@
+---
+# yaml-language-server: $schema=https://kritika.home-operations.com/kritika.schema.json
+rules:
+  - id: renovate-rollout-risk
+    when:
+      - expr: pr.author == "renovate[bot]" && pr.headRef.startsWith("renovate/")
+    file: .kritika/renovate.md
