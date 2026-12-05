@@ -30,11 +30,14 @@ restore=tools/resources/cloudnative-pg/kritika-restore-test
 credentials=flux/bastille/apps/kritika-system/kritika/database/secrets.sops.yaml
 kustomize build --load-restrictor=LoadRestrictionsNone "$restore" |
   yq 'select(.kind == "Namespace")' | kubectl --context bastille create -f -
+kustomize build --load-restrictor=LoadRestrictionsNone "$restore" |
+  yq 'select(.kind == "NetworkPolicy")' | kubectl --context bastille apply -f -
 sops decrypt "$credentials" |
   yq '.metadata.namespace = "kritika-restore-test" |
       .metadata.labels."stacks.chancey.dev/cleanup" = "required"' |
   kubectl --context bastille create -f -
 kustomize build --load-restrictor=LoadRestrictionsNone "$restore" |
+  yq 'select(.kind != "Namespace" and .kind != "NetworkPolicy")' |
   kubectl --context bastille apply -f -
 kubectl --context bastille -n kritika-restore-test wait --for=condition=Ready \
   cluster/kritika-postgres --timeout=10m
@@ -66,5 +69,6 @@ through the rollback window. discard a partial archive and recreate the test
 namespace before retrying a failed restore.
 
 ```bash
-kubectl --context bastille delete namespace kritika-restore-test
+kubectl --context bastille delete namespace \
+  -l 'kubernetes.io/metadata.name=kritika-restore-test,stacks.chancey.dev/cleanup=required'
 ```
