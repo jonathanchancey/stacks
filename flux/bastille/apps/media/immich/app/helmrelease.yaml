@@ -22,8 +22,10 @@ spec:
           main:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.3.5@sha256:485d546a2e31d6a8b4db8423fcba5c109de8c218d93410af115fd1ccfc4352a6
+              tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
             env:
+              # the prometheus exporter builds an invalid url from the default ipv6 bind.
+              IMMICH_HOST: 0.0.0.0
               IMMICH_MEDIA_LOCATION: &mediaLocation /usr/src/app/upload
               IMMICH_TELEMETRY_INCLUDE: all
               DB_HOSTNAME: "immich-postgres-rw.database.svc.cluster.local"
@@ -59,7 +61,7 @@ spec:
           main:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.3.5-openvino@sha256:1dbac7f811b51b80c55ee0cf678e0089d3532c798f14a65747d5d7b473a4f9d6
+              tag: v3.4.1-openvino@sha256:97f60b06c5938c326d3ba416bcf24bc94d233f34554c05f3b76336f98ffd5ea9
             envFrom:
               - secretRef:
                   name: immich-secret
@@ -84,7 +86,7 @@ spec:
           app:
             image:
               repository: docker.io/valkey/valkey
-              tag: 9.1.3
+              tag: 9.2.1
             resources:
               requests:
                 cpu: 50m
@@ -106,7 +108,7 @@ spec:
                 }
             image:
               repository: alangrainger/immich-public-proxy
-              tag: 4.1.2
+              tag: 4.2.0
             resources:
               requests:
                 cpu: 50m

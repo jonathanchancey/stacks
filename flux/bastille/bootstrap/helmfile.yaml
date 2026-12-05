@@ -8,7 +8,7 @@ releases:
   - name: cilium
     namespace: kube-system
     chart: oci://quay.io/cilium/charts/cilium
-    version: 1.20.4
+    version: 1.20.5
     values: ["../apps/kube-system/cilium/app/helm/values.yaml"]
 
   - name: cert-manager
@@ -21,12 +21,12 @@ releases:
   - name: flux-operator
     namespace: flux-system
     chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator
-    version: 0.62.1
+    version: 0.64.0
     values: ["../apps/flux-system/flux-operator/app/helm/values.yaml"]
 
   - name: flux-instance
     namespace: flux-system
     chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-instance
-    version: 0.62.1
+    version: 0.64.0
     values: ["../apps/flux-system/flux-instance/app/helm/values.yaml"]
     needs: ["flux-system/flux-operator"]

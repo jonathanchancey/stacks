@@ -181,7 +181,10 @@ class SharedChartRendering(unittest.TestCase):
 
             for name, manifests in (("shared", ["source.yaml", "chart.yaml"]), ("app", ["release.yaml"])):
                 prefix = f"flux/bastille/apps/media/{name}"
-                write(f"{prefix}/ks.yaml", kustomization(name))
+                ks = kustomization(name)
+                if name == "app":
+                    ks["spec"]["dependsOn"] = [{"name": "shared", "namespace": "media"}]
+                write(f"{prefix}/ks.yaml", ks)
                 write(f"{prefix}/app/kustomization.yaml", {
                     "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "resources": manifests,
                 })
@@ -209,7 +212,8 @@ class SharedChartRendering(unittest.TestCase):
             (root / "tools/scripts").mkdir(parents=True)
             for name in ("ci-diff.sh", "flate.sh", "rendered-diff.py"):
                 shutil.copy2(scripts / name, root / "tools/scripts" / name)
-            shutil.copy2(scripts.parent / "flate.yaml", root / "tools/flate.yaml")
+            for name in ("flate.yaml", "flate-supply.yaml"):
+                shutil.copy2(scripts.parent / name, root / "tools" / name)
             # registry behavior is covered separately; this fixture never uses the network.
             (root / "tools/scripts/check-images.py").write_text("", encoding="utf-8")
             git("init", "-qb", "main")

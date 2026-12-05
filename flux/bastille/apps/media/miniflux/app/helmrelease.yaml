@@ -28,7 +28,7 @@ spec:
   values:
     controllers:
       miniflux:
-        strategy: RollingUpdate
+        strategy: Recreate
         labels:
           postgres: "true"
         annotations:
@@ -45,7 +45,7 @@ spec:
           app:
             image:
               repository: ghcr.io/miniflux/miniflux
-              tag: 2.3.4-distroless
+              tag: 2.3.6-distroless
             env:
               BASE_URL: https://miniflux.chancey.dev
               CREATE_ADMIN: "1"
