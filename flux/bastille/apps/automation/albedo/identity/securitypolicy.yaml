@@ -17,4 +17,9 @@ spec:
       name: albedo-kanidm-oauth2-credentials
     redirectURL: https://albedo.chancey.dev/oauth2/callback
     logoutPath: /logout
+    # a signed-out fetch should return 401 without creating another login cookie.
+    denyRedirect:
+      headers:
+        - name: sec-fetch-dest
+          value: empty
     scopes: [openid, profile, email]
