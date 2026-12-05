@@ -10,6 +10,17 @@ from pg_roles
 where rolname in ('kritika', 'kritika_app', 'kritika_runner')
 order by rolname;
 
+select granted.rolname, member.rolname, grantor.rolname,
+       membership.admin_option, membership.inherit_option, membership.set_option
+from pg_auth_members membership
+join pg_roles granted on granted.oid = membership.roleid
+join pg_roles member on member.oid = membership.member
+join pg_roles grantor on grantor.oid = membership.grantor
+where granted.rolname in ('kritika', 'kritika_app', 'kritika_runner')
+   or member.rolname in ('kritika', 'kritika_app', 'kritika_runner')
+   or grantor.rolname in ('kritika', 'kritika_app', 'kritika_runner')
+order by granted.rolname, member.rolname, grantor.rolname;
+
 select extname, extversion from pg_extension order by extname;
 
 select schemaname, tablename, policyname, roles::text, cmd, qual, with_check

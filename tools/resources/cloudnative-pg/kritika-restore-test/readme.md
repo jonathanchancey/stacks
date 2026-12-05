@@ -32,7 +32,7 @@ kustomize build --load-restrictor=LoadRestrictionsNone "$restore" |
   yq 'select(.kind == "Namespace")' | kubectl --context bastille create -f -
 kustomize build --load-restrictor=LoadRestrictionsNone "$restore" |
   yq 'select(.kind == "NetworkPolicy")' | kubectl --context bastille apply -f -
-sops decrypt "$credentials" |
+SOPS_AGE_KEY_FILE="$AGE_IDENTITY_FILE" sops decrypt "$credentials" |
   yq '.metadata.namespace = "kritika-restore-test" |
       .metadata.labels."stacks.chancey.dev/cleanup" = "required"' |
   kubectl --context bastille create -f -
@@ -51,8 +51,11 @@ age --decrypt --identity "$AGE_IDENTITY_FILE" "$archive" |
 ```
 
 restore without suppressing owners or privileges. compare the database owner,
-roles, policies, grants, and representative row counts while the source is
-quiescent. keep verification output out of git.
+roles, role memberships, policies, grants, and representative row counts
+while the source is quiescent. a database dump omits cluster-wide memberships.
+if the comparison finds memberships on the source, recreate them on the
+restore from the database role manifests or reviewed grants before cutover.
+keep verification output out of git.
 
 ```bash
 kubectl --context bastille -n kritika-system exec -i "$source_pod" -c postgres -- \
@@ -61,6 +64,26 @@ kubectl --context bastille -n kritika-restore-test exec -i "$restore_pod" -c pos
   psql -XAt --dbname=kritika < "$restore/verify.sql" > "$work/restore.check"
 cmp -s "$work/source.check" "$work/restore.check"
 rm -- "$work/source.check" "$work/restore.check"
+```
+
+verify that the old application's credential can authenticate and query the
+restored schema over loopback. keep the test network policy in place.
+
+```bash
+if kubectl --context bastille -n kritika-restore-test exec "$restore_pod" -c postgres -- \
+  env PGPASSWORD= PGSSLMODE=require psql -XAtw --host=127.0.0.1 \
+  --username=kritika_app --dbname=kritika --command='select 1' >/dev/null 2>&1; then
+  exit 1
+fi
+SOPS_AGE_KEY_FILE="$AGE_IDENTITY_FILE" sops decrypt "$credentials" |
+  yq -er 'select(.metadata.name == "kritika-postgres-app") | .stringData.password' |
+  kubectl --context bastille -n kritika-restore-test exec -i "$restore_pod" -c postgres -- \
+  sh -c '
+    IFS= read -r PGPASSWORD || exit 1
+    export PGPASSWORD PGSSLMODE=require
+    psql -XAtw --set=ON_ERROR_STOP=1 --host=127.0.0.1 --username=kritika_app \
+      --dbname=kritika --command="select count(*) >= 0 from public.reviews"
+  ' | grep -Fxq t
 ```
 
 after the check, delete the test namespace, including its credentials and
