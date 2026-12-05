@@ -40,8 +40,19 @@ open the printed url and stop the forward after confirmation. tokens persist in 
 
 ## database and isolation
 
-the dedicated cnpg cluster uses postgres 18 and vectorchord, with separate owner, application, and runner credentials in `database/secrets.sops.yaml`. preserve those credentials and the database together. keep the vectorchord image version and `database/database.yaml` extension version aligned. image volumes require a compatible kubernetes/container runtime; see [upstream's database prerequisites](https://kritika.home-operations.com/database/).
+the dedicated cnpg cluster uses postgres 18 and vectorchord. preserve the owner and application credentials in `database/secrets.sops.yaml` with the database. runners report through the gateway. keep the vectorchord image version and `database/database.yaml` extension version aligned. image volumes require a compatible kubernetes/container runtime; see [upstream's database prerequisites](https://kritika.home-operations.com/database/).
 
 two postgres instances use separate ceph volumes. replication is not a backup: no backup schedule is configured for this cluster. establish backups before relying on its review history and saved chatgpt session. the cluster is protected from flux pruning; removing its manifests does not delete it.
 
 the chart's admission and network policies remain enabled. runners reach providers through kritika's gateway; only service pods get the extra ceph rgw egress rule. no `gvisor` runtime is assumed: add `runner.podTemplate.spec.runtimeClassName` only after installing and verifying a sandboxed runtime. fork reviews are excluded.
+
+## upgrade across the runner database migration
+
+1. check free space on each postgres volume for a second copy of the index tables and indexes plus wal. confirm openrouter capacity for re-embedding and check that the configured chatgpt session can complete a review.
+2. pause new reviews and indexing, wait for active runner jobs to finish, then stop the old serving replicas through gitops. record any interrupted work so it can be rerun from the queue.
+3. take an encrypted database backup and verify it with the [isolated restore check](../../../../../tools/resources/cloudnative-pg/kritika-restore-test/readme.md). retain the recovery point, old chart revision, and matching owner, application, and runner credentials through the rollback window. merge the upgrade only after recovery is verified.
+4. after flux finishes, run a chatgpt-backed review on a non-fork test pull request and confirm the runner reports through the gateway and publishes on github. run an openrouter-backed test index and watch database disk usage during conversion. mark temporary cluster resources with `stacks.chancey.dev/cleanup: required` and remove them after verification.
+
+if rollback is needed after the migration, stop kritika and restore the pre-upgrade backup to a separate database cluster. set the `uri` keys in the old owner, application, and runner secrets to its read-write service. in the old chart, set `networkPolicy.postgres.namespace` and `networkPolicy.postgres.podSelector` to the restored namespace and cluster label. if the destination is isolated, allow tcp 5432 ingress only from the old serve and runner pods. reconcile these changes through gitops, then verify database connections and a test review before reopening intake.
+
+after the rollback window, remove the runner `DatabaseRole` and its secret from git. the role's reclaim policy retains the postgres login. verify that no workload uses it, remove any remaining runner grants, and drop `kritika_runner`. see [upstream's migration notes](https://github.com/home-operations/kritika/pull/1343).
