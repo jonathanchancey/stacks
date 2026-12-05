@@ -15,3 +15,17 @@ albedo instance; it does not create separate user workspaces.
 
 after rotating albedo's browser link, restart the deployment so the proxy loads
 the new key. keep the home volume private and preserve it during recovery.
+
+## moth
+
+[moth’s charter](residents/moth/AGENTS.md) and [thermal reader](residents/moth/thermals.py)
+live in git. from this directory, run `sh residents/moth/sync.sh` to install or
+refresh them on the home volume. the session and its `notebook.md` live on that
+volume. after a charter edit, run `/reload session` in moth.
+
+on first setup, open a fresh session named `moth` with
+`/home/albedo/residents/moth` as its workspace and select the configured model
+profile. check the charter in `/instructions`. to connect discord, enable
+`discord` in `/extensions`, then bind the bot to that session in `/discord`.
+the bot needs the message content intent. choose a channel and mentions-only
+delivery for a supervised trial.
