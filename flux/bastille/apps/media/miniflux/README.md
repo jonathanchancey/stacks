@@ -1,5 +1,8 @@
 # miniflux
 
+use the [local mcp server](../../../../../tools/miniflux-mcp/readme.md) to
+search stored entries or pull recent posts for a digest.
+
 the [helm release](app/helmrelease.yaml) stops the old pod before starting the
 new version, which runs database migrations before serving requests. expect a
 brief interruption during upgrades. flux retries a failed upgrade with the
