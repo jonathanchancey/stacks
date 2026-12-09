@@ -13,7 +13,9 @@ import (
 	"github.com/cilium/cilium/api/v1/relay"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -130,6 +132,74 @@ func TestObserveEmptyCoverage(t *testing.T) {
 			wantGap := state == relay.NodeState_NODE_UNAVAILABLE
 			if data.Flows == nil || len(data.Flows) != 0 || data.Truncated || data.ObservationGap != wantGap {
 				t.Fatalf("expected [] and observation_gap=%t, got %s", wantGap, encoded)
+			}
+		})
+	}
+}
+
+func TestObservePartialResults(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		flows         int
+		connected     int
+		terminalCode  codes.Code
+		wantToolError bool
+	}{
+		{name: "flow limit", flows: 2},
+		{name: "response limit", flows: 1, connected: 512},
+		{name: "deadline after a row", flows: 1, terminalCode: codes.DeadlineExceeded},
+		{name: "deadline before rows", terminalCode: codes.DeadlineExceeded, wantToolError: true},
+		{name: "cancellation after a row", flows: 1, terminalCode: codes.Canceled, wantToolError: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, session := connectTestServer(t, func(req *observer.GetFlowsRequest, stream observer.Observer_GetFlowsServer) error {
+				for range tc.flows {
+					if err := sendFlow(stream, &flow.Flow{
+						Time:        timestamppb.New(req.GetUntil().AsTime().Add(-time.Second)),
+						Verdict:     flow.Verdict_FORWARDED,
+						Source:      &flow.Endpoint{Namespace: "web", Workloads: []*flow.Workload{{Kind: "Deployment", Name: "frontend"}}},
+						Destination: &flow.Endpoint{Namespace: "data", Workloads: []*flow.Workload{{Kind: "StatefulSet", Name: "backend"}}},
+					}); err != nil {
+						return err
+					}
+				}
+				for range tc.connected {
+					if err := stream.Send(&observer.GetFlowsResponse{
+						ResponseTypes: &observer.GetFlowsResponse_NodeStatus{
+							NodeStatus: &relay.NodeStatusEvent{StateChange: relay.NodeState_NODE_CONNECTED},
+						},
+					}); err != nil {
+						return err
+					}
+				}
+				return status.Error(tc.terminalCode, "synthetic relay error")
+			})
+			result, err := session.CallTool(ctx, &mcp.CallToolParams{
+				Name:      "observe_flows",
+				Arguments: json.RawMessage(`{` + testPair + `,"limit":1}`),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.IsError != tc.wantToolError {
+				t.Fatalf("expected isError=%t, got %t", tc.wantToolError, result.IsError)
+			}
+			if tc.wantToolError {
+				return
+			}
+			encoded, err := json.Marshal(result.StructuredContent)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var data observation
+			if err := json.Unmarshal(encoded, &data); err != nil {
+				t.Fatal(err)
+			}
+			if len(data.Flows) != 1 || !data.Truncated || !data.ObservationGap {
+				t.Fatalf("expected one row and both flags, got %d rows, truncated=%t, observation_gap=%t", len(data.Flows), data.Truncated, data.ObservationGap)
+			}
+			if data.Flows[0].Verdict != "FORWARDED" {
+				t.Errorf("expected the validated forwarded row, got verdict %q", data.Flows[0].Verdict)
 			}
 		})
 	}

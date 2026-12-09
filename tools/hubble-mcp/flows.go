@@ -13,6 +13,7 @@ import (
 	"github.com/cilium/cilium/api/v1/observer"
 	"github.com/cilium/cilium/api/v1/relay"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -73,8 +74,8 @@ type observation struct {
 	Since          time.Time      `json:"since"`
 	Until          time.Time      `json:"until"`
 	Flows          []observedFlow `json:"flows"`
-	Truncated      bool           `json:"truncated" jsonschema:"the query stopped at its flow or response limit"`
-	ObservationGap bool           `json:"observation_gap" jsonschema:"the relay reported missing events or peers or did not confirm any available peers"`
+	Truncated      bool           `json:"truncated" jsonschema:"the query stopped at its flow limit, response limit, or deadline"`
+	ObservationGap bool           `json:"observation_gap" jsonschema:"available results may be incomplete because of relay coverage or the query ending early"`
 }
 
 func newServer(observerClient observer.ObserverClient) *mcp.Server {
@@ -128,6 +129,7 @@ func observe(ctx context.Context, client observer.ObserverClient, input observeI
 
 	result := observation{Since: since, Until: until, Flows: make([]observedFlow, 0, input.Limit)}
 	peerSeen := false
+responses:
 	for range 512 {
 		response, err := stream.Recv()
 		if errors.Is(err, io.EOF) {
@@ -135,7 +137,11 @@ func observe(ctx context.Context, client observer.ObserverClient, input observeI
 			return result, nil
 		}
 		if err != nil {
-			return observation{}, fmt.Errorf("could not read hubble relay (%s). check the port-forward and try a shorter lookback", status.Code(err))
+			code := status.Code(err)
+			if code == codes.DeadlineExceeded && len(result.Flows) > 0 {
+				break
+			}
+			return observation{}, fmt.Errorf("could not read hubble relay (%s). check the port-forward and try a shorter lookback", code)
 		}
 
 		switch message := response.GetResponseTypes().(type) {
@@ -150,8 +156,7 @@ func observe(ctx context.Context, client observer.ObserverClient, input observeI
 				continue
 			}
 			if len(result.Flows) == input.Limit {
-				result.Truncated = true
-				return result, nil
+				break responses
 			}
 			peerSeen = true
 			row := observedFlow{Time: when, Verdict: verdict.String()}
@@ -170,6 +175,6 @@ func observe(ctx context.Context, client observer.ObserverClient, input observeI
 		}
 	}
 	result.Truncated = true
-	result.ObservationGap = result.ObservationGap || !peerSeen
+	result.ObservationGap = true
 	return result, nil
 }
