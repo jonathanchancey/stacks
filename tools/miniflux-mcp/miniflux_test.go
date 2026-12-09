@@ -62,20 +62,7 @@ func TestReadOnlyTools(t *testing.T) {
 	}
 	api.http.Transport = upstream.Client().Transport
 
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
-	clientTransport, serverTransport := mcp.NewInMemoryTransports()
-	serverSession, err := newServer(api).Connect(ctx, serverTransport, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer serverSession.Close()
-	clientSession, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1.0.0"}, nil).
-		Connect(ctx, clientTransport, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer clientSession.Close()
+	ctx, clientSession := connect(t, api)
 
 	list, err := clientSession.ListTools(ctx, nil)
 	if err != nil {
@@ -113,7 +100,11 @@ func TestReadOnlyTools(t *testing.T) {
 	if string(feeds) != `{"items":[{"category":{"id":5,"title":"infra"},"id":42,"title":"example"}],"next_offset":1,"total":2}` {
 		t.Errorf("unexpected feeds page: %s", feeds)
 	}
-	categories := call(t, ctx, clientSession, "list_categories", map[string]any{"offset": 1})
+	categories := call(t, ctx, clientSession, "list_categories", nil)
+	if string(categories) != `{"items":[{"id":5,"title":"infra"}],"total":1}` {
+		t.Errorf("unexpected category page: %s", categories)
+	}
+	categories = call(t, ctx, clientSession, "list_categories", map[string]any{"offset": 1})
 	if string(categories) != `{"items":[],"total":1}` {
 		t.Errorf("unexpected empty category page: %s", categories)
 	}
@@ -126,6 +117,25 @@ func TestReadOnlyTools(t *testing.T) {
 			t.Errorf("expected tool error for %v, got %v (%v)", args, result, err)
 		}
 	}
+}
+
+func connect(t *testing.T, api *miniflux) (context.Context, *mcp.ClientSession) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	t.Cleanup(cancel)
+	clientTransport, serverTransport := mcp.NewInMemoryTransports()
+	serverSession, err := newServer(api).Connect(ctx, serverTransport, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { serverSession.Close() })
+	clientSession, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1.0.0"}, nil).
+		Connect(ctx, clientTransport, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { clientSession.Close() })
+	return ctx, clientSession
 }
 
 func call(t *testing.T, ctx context.Context, client *mcp.ClientSession, name string, arguments map[string]any) []byte {
@@ -176,5 +186,113 @@ func TestUpstreamErrorHandling(t *testing.T) {
 		if err := api.get(t.Context(), path, nil, &data); err == nil || err.Error() != want {
 			t.Errorf("request to %s: %v, want %q", path, err, want)
 		}
+	}
+}
+
+func TestEntryPaginationAfterOversizedResponses(t *testing.T) {
+	requests := make(chan string, 10)
+	largeResponse := strings.Repeat(" ", maxResponseBytes+1)
+	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		offset, limit := query.Get("offset"), query.Get("limit")
+		got := r.URL.Path + ":" + offset + ":" + limit
+		requests <- got
+		query.Del("offset")
+		query.Del("limit")
+		want := url.Values{
+			"order": {"published_at"}, "direction": {"desc"}, "search": {"flux"},
+			"feed_id": {"42"}, "category_id": {"5"}, "published_after": {"1796083200"},
+		}
+		if !reflect.DeepEqual(query, want) || r.Method != http.MethodGet || r.Header.Get("X-Auth-Token") != "test-api-key" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		switch got {
+		case "/v1/entries:2:4", "/v1/entries:4:4", "/v1/entries:4:2", "/v1/entries:4:1":
+			io.WriteString(w, largeResponse)
+		case "/v1/entries:2:2":
+			fmt.Fprint(w, `{"total":6,"entries":[{"id":7},{"id":6}]}`)
+		case "/v1/entries/ids:4:1":
+			fmt.Fprint(w, `{"total":6,"entry_ids":[5]}`)
+		case "/v1/entries:5:4":
+			fmt.Fprint(w, `{"total":6,"entries":[{"id":4}]}`)
+		default:
+			t.Errorf("unexpected page request: %s", got)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(upstream.Close)
+	api, err := newMiniflux(upstream.URL, "test-api-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	api.http.Transport = upstream.Client().Transport
+	ctx, client := connect(t, api)
+
+	args := map[string]any{
+		"offset": 2, "limit": 4, "search": "flux", "feed_id": 42, "category_id": 5, "published_after": "2026-12-01T00:00:00Z",
+	}
+	readPage := func() entryPage {
+		t.Helper()
+		var result entryPage
+		body := call(t, ctx, client, "list_entries", args)
+		if err := json.Unmarshal(body, &result); err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	page := readPage()
+	if len(page.Items) != 2 || page.Items[0].ID != 7 || page.Items[1].ID != 6 ||
+		page.Total != 6 || page.NextOffset == nil || *page.NextOffset != 4 || page.OversizedEntryID != 0 {
+		t.Fatalf("unexpected shortened page: %+v", page)
+	}
+	args["offset"] = *page.NextOffset
+	page = readPage()
+	if len(page.Items) != 0 || page.Total != 6 || page.NextOffset == nil || *page.NextOffset != 5 || page.OversizedEntryID != 5 {
+		t.Fatalf("unexpected oversized entry page: %+v", page)
+	}
+	args["offset"] = *page.NextOffset
+	page = readPage()
+	if len(page.Items) != 1 || page.Items[0].ID != 4 || page.Total != 6 || page.NextOffset != nil || page.OversizedEntryID != 0 {
+		t.Fatalf("unexpected last page: %+v", page)
+	}
+	wantRequests := []string{
+		"/v1/entries:2:4", "/v1/entries:2:2", "/v1/entries:4:4", "/v1/entries:4:2",
+		"/v1/entries:4:1", "/v1/entries/ids:4:1", "/v1/entries:5:4",
+	}
+	var gotRequests []string
+	for len(requests) > 0 {
+		gotRequests = append(gotRequests, <-requests)
+	}
+	if !reflect.DeepEqual(gotRequests, wantRequests) {
+		t.Fatalf("requests = %v, want %v", gotRequests, wantRequests)
+	}
+}
+
+func TestResultPageAtOffsetCeiling(t *testing.T) {
+	for _, tc := range []struct {
+		offset, total int
+		next          bool
+		truncated     bool
+	}{
+		{maxPageOffset - 1, maxPageOffset + 2, true, false},
+		{maxPageOffset, maxPageOffset + 2, false, true},
+		{maxPageOffset, maxPageOffset + 1, false, false},
+	} {
+		result := resultPage([]int{1}, tc.total, tc.offset, 1)
+		if (result.NextOffset != nil) != tc.next || result.Truncated != tc.truncated {
+			t.Errorf("offset=%d, total=%d: unexpected page %+v", tc.offset, tc.total, result)
+		}
+		if result.NextOffset != nil && *result.NextOffset != maxPageOffset {
+			t.Errorf("next offset = %d, want %d", *result.NextOffset, maxPageOffset)
+		}
+	}
+}
+
+func TestExcerptPreservesTableBoundaries(t *testing.T) {
+	content := `<table><caption>Prices</caption><tr><th>Item</th><th>Price</th></tr><tr><td>Tea</td><td>$10</td></tr></table><hr><pre>Tax included</pre>`
+	if got, want := excerpt(content), "Prices Item Price Tea $10 Tax included"; got != want {
+		t.Errorf("excerpt = %q, want %q", got, want)
 	}
 }

@@ -20,6 +20,7 @@ import (
 )
 
 const (
+	requestTimeout   = 10 * time.Second
 	maxResponseBytes = 4 << 20
 	defaultPageSize  = 10
 	maxPageSize      = 25
@@ -27,6 +28,8 @@ const (
 	maxTitleChars    = 200
 	maxExcerptChars  = 600
 )
+
+var errResponseTooLarge = errors.New("miniflux api response exceeds 4 mib")
 
 type miniflux struct {
 	baseURL *url.URL
@@ -47,7 +50,7 @@ func newMiniflux(baseURL, apiKey string) (*miniflux, error) {
 		baseURL: base,
 		apiKey:  apiKey,
 		http: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout: requestTimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},
@@ -78,7 +81,7 @@ func (api *miniflux) get(ctx context.Context, path string, query url.Values, dst
 		return errors.New("could not read miniflux api response")
 	}
 	if len(body) > maxResponseBytes {
-		return errors.New("miniflux api response exceeds 4 mib")
+		return errResponseTooLarge
 	}
 	if err := json.Unmarshal(body, dst); err != nil {
 		return errors.New("miniflux api returned invalid json")
@@ -108,16 +111,21 @@ type page[T any] struct {
 	Items      []T  `json:"items"`
 	Total      int  `json:"total"`
 	NextOffset *int `json:"next_offset,omitempty"`
+	Truncated  bool `json:"truncated,omitempty"`
 }
 
-func resultPage[T any](items []T, total, offset int) page[T] {
+func resultPage[T any](items []T, total, offset, consumed int) page[T] {
 	if items == nil {
 		items = []T{}
 	}
 	result := page[T]{Items: items, Total: total}
-	next := offset + len(items)
-	if len(items) > 0 && next < total && next <= maxPageOffset {
-		result.NextOffset = &next
+	next := offset + consumed
+	if consumed > 0 && next < total {
+		if next > maxPageOffset {
+			result.Truncated = true
+		} else {
+			result.NextOffset = &next
+		}
 	}
 	return result
 }
@@ -146,6 +154,11 @@ type entry struct {
 type storedEntry struct {
 	entry
 	Content string `json:"content"`
+}
+
+type entryPage struct {
+	page[entry]
+	OversizedEntryID int64 `json:"oversized_entry_id,omitempty"`
 }
 
 type entryInput struct {
@@ -198,24 +211,38 @@ func (input entryInput) query(limit int) (url.Values, error) {
 	return query, nil
 }
 
-func (api *miniflux) listEntries(ctx context.Context, _ *mcp.CallToolRequest, input entryInput) (*mcp.CallToolResult, page[entry], error) {
+func (api *miniflux) listEntries(ctx context.Context, _ *mcp.CallToolRequest, input entryInput) (*mcp.CallToolResult, entryPage, error) {
 	limit, err := input.limit()
 	if err != nil {
-		return nil, page[entry]{}, err
+		return nil, entryPage{}, err
 	}
 	query, err := input.query(limit)
 	if err != nil {
-		return nil, page[entry]{}, err
+		return nil, entryPage{}, err
 	}
 	var data struct {
 		Entries []storedEntry `json:"entries"`
 		Total   *int          `json:"total"`
 	}
-	if err := api.get(ctx, "entries", query, &data); err != nil {
-		return nil, page[entry]{}, err
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	for {
+		err := api.get(ctx, "entries", query, &data)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, errResponseTooLarge) {
+			return nil, entryPage{}, err
+		}
+		if limit == 1 {
+			result, err := api.oversizedEntryPage(ctx, query, input.Offset)
+			return nil, result, err
+		}
+		limit /= 2
+		query.Set("limit", strconv.Itoa(limit))
 	}
 	if data.Total == nil {
-		return nil, page[entry]{}, errors.New("miniflux api response is missing the entry total")
+		return nil, entryPage{}, errors.New("miniflux api response is missing the entry total")
 	}
 	count := min(len(data.Entries), limit)
 	items := make([]entry, 0, count)
@@ -229,7 +256,30 @@ func (api *miniflux) listEntries(ctx context.Context, _ *mcp.CallToolRequest, in
 		}
 		items = append(items, item)
 	}
-	return nil, resultPage(items, *data.Total, input.Offset), nil
+	return nil, entryPage{page: resultPage(items, *data.Total, input.Offset, count)}, nil
+}
+
+func (api *miniflux) oversizedEntryPage(ctx context.Context, query url.Values, offset int) (entryPage, error) {
+	var data struct {
+		EntryIDs []int64 `json:"entry_ids"`
+		Total    *int    `json:"total"`
+	}
+	if err := api.get(ctx, "entries/ids", query, &data); err != nil {
+		return entryPage{}, err
+	}
+	if data.Total == nil {
+		return entryPage{}, errors.New("miniflux api response is missing the entry total")
+	}
+	if len(data.EntryIDs) == 0 && offset >= *data.Total {
+		return entryPage{page: resultPage[entry](nil, *data.Total, offset, 0)}, nil
+	}
+	if len(data.EntryIDs) != 1 || data.EntryIDs[0] < 1 {
+		return entryPage{}, errors.New("miniflux api did not identify the oversized entry")
+	}
+	return entryPage{
+		page:             resultPage[entry](nil, *data.Total, offset, 1),
+		OversizedEntryID: data.EntryIDs[0],
+	}, nil
 }
 
 func (api *miniflux) listFeeds(ctx context.Context, _ *mcp.CallToolRequest, input pageInput) (*mcp.CallToolResult, page[feed], error) {
@@ -246,7 +296,7 @@ func (api *miniflux) listFeeds(ctx context.Context, _ *mcp.CallToolRequest, inpu
 	for i := start; i < end; i++ {
 		feeds[i].cleanTitles()
 	}
-	return nil, resultPage(feeds[start:end], len(feeds), input.Offset), nil
+	return nil, resultPage(feeds[start:end], len(feeds), input.Offset, end-start), nil
 }
 
 func (api *miniflux) listCategories(ctx context.Context, _ *mcp.CallToolRequest, input pageInput) (*mcp.CallToolResult, page[category], error) {
@@ -263,7 +313,7 @@ func (api *miniflux) listCategories(ctx context.Context, _ *mcp.CallToolRequest,
 	for i := start; i < end; i++ {
 		categories[i].Title = boundedText(categories[i].Title, maxTitleChars)
 	}
-	return nil, resultPage(categories[start:end], len(categories), input.Offset), nil
+	return nil, resultPage(categories[start:end], len(categories), input.Offset, end-start), nil
 }
 
 func pageRange(total, offset, limit int) (int, int) {
@@ -317,7 +367,8 @@ func excerpt(content string) string {
 			switch string(tag) {
 			case "script", "style":
 				hidden = kind == html.StartTagToken
-			case "p", "br", "div", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6":
+			case "p", "br", "hr", "div", "li", "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6",
+				"table", "caption", "tr", "td", "th":
 				text.WriteByte(' ')
 			}
 		}

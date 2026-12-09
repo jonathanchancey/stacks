@@ -38,6 +38,12 @@ feed. the server only makes authenticated get requests to the miniflux api.
   use `2026-12-01T00:00:00Z` for the start of december in utc.
 - each page returns 10 items by default. set `limit` from 1 to 25 and use
   `next_offset` as the next call's `offset` with the same filters.
+- if `truncated` is true, matches remain beyond the maximum page offset of
+  10,000. narrow the date range, feed, or category and query again.
+- a page can contain fewer items if the full articles exceed the api response
+  limit. if one article exceeds that limit, the page reports
+  `oversized_entry_id` in place of its details. use `next_offset` if present
+  to continue.
 
 run `go -C tools/miniflux-mcp test -mod=readonly ./...` to exercise the mcp
 tools against a mock miniflux api.
