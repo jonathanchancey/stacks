@@ -83,6 +83,15 @@ jobs:
         run: nix develop --no-update-lock-file --command zizmor --offline --no-progress --strict-collection .github/workflows
       - name: check ci helpers
         run: nix develop --no-update-lock-file --command python3 tools/scripts/ci-test.py
+      - name: test go mcp tools
+        if: ${{ hashFiles('tools/*-mcp/go.mod') != '' }}
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          go_path=$(nix build --no-update-lock-file --inputs-from . --no-link --print-out-paths nixpkgs#go)
+          for module in tools/*-mcp/go.mod; do
+            "$go_path/bin/go" -C "${module%/go.mod}" test -race -mod=readonly ./...
+          done
 
   render:
     name: flux validation
