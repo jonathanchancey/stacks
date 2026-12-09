@@ -10,6 +10,7 @@ resources:
   - ./albedo/ks.yaml
   - ./home-assistant/ks.yaml
   - ./mosquitto/ks.yaml
+  - ./tldraw-office/ks.yaml
   - ./zigbee/ks.yaml
 patches:
   - target:
