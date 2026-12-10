@@ -74,6 +74,14 @@ data:
           href: https://miniflux.chancey.dev/
           icon: miniflux.png
           description: RSS Reader
+      - tldraw office:
+          href: https://tldraw.chancey.dev/
+          icon: mdi-drawing-box
+          description: collaborative whiteboard
+      - kritika:
+          href: https://kritika.chancey.dev/
+          icon: mdi-source-pull
+          description: code review
     - Management:
       - albedo:
           href: https://albedo.chancey.dev/
@@ -95,6 +103,14 @@ data:
           href: https://auth.chancey.dev/
           icon: zitadel.png
           description: Identity Provider
+      - openbao:
+          href: https://openbao.chancey.dev/
+          icon: mdi-safe-square-outline
+          description: secrets management
+      - escalation:
+          href: https://escalation.chancey.dev/
+          icon: mdi-shield-account-outline
+          description: temporary kubernetes access
     - Monitoring:
       - Grafana:
           href: https://grafana.bastille.chancey.dev/
