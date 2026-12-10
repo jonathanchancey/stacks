@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - kanidm.yaml
   - openbao.yaml
+  - openbao-route.yaml
   - openbao-operators.sops.yaml
   - pvc.yaml
 configMapGenerator:

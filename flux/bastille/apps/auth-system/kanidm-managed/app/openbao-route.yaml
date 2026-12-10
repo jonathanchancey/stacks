@@ -1,0 +1,58 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: openbao-authorization
+spec:
+  parentRefs:
+    - name: edge
+      namespace: network
+      sectionName: https
+  hostnames: [idm.chancey.dev]
+  rules:
+    - matches:
+        - method: GET
+          path:
+            type: Exact
+            value: /ui/oauth2
+          queryParams:
+            - name: client_id
+              value: openbao
+          headers:
+            - name: Referer
+              value: https://openbao.chancey.dev/
+            - name: Sec-Fetch-Site
+              value: same-site
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            remove: [Cross-Origin-Opener-Policy]
+      backendRefs:
+        - name: kanidm-managed
+          port: 8443
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: openbao-authorization
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: openbao-authorization
+  responseOverride:
+    - source: Backend
+      match:
+        statusCodes:
+          - type: Range
+            range: {start: 200, end: 302}
+          - type: Range
+            range: {start: 304, end: 599}
+      response:
+        statusCode: 403
+        contentType: text/plain
+        body:
+          type: Inline
+          inline: return to https://openbao.chancey.dev/ and sign in through kanidm as an openbao operator.
