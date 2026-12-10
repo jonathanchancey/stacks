@@ -16,6 +16,20 @@ spec:
       namespace: network
       sectionName: https
   rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /
+          method: GET
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: idm.chancey.dev
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /ui
+            statusCode: 302
     - backendRefs:
         - name: openbao
           port: 8200

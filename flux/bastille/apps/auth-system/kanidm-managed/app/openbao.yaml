@@ -7,7 +7,8 @@ spec:
   kanidmRef:
     name: kanidm-managed
   displayname: openbao
-  origin: https://openbao.chancey.dev
+  origin: https://openbao.chancey.dev/ui/vault/auth?with=oidc
+  disableConsentPrompt: true
   redirectUrl:
     - https://openbao.chancey.dev/ui/vault/auth/oidc/oidc/callback
   scopeMap:
