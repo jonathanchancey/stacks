@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: docker.io/kanidm/server
-              tag: 1.12.2@sha256:74571f3688bfe6ad51b00740b7de3cb74f80f40db0ab00b7da80d676aa5ab36e
+              tag: 1.12.2@sha256:64c44fc532d41192e254423c2ad9e90de43c9f998594dafd902fd66ff30ffb24
             env:
               TZ: America/Los_Angeles
               KANIDM_ADMIN_BIND_PATH: "/var/run/kanidmd.sock"
