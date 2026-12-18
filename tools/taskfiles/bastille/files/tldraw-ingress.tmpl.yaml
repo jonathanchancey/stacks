@@ -1,0 +1,8 @@
+hostname: tldraw.chancey.dev
+service: http://tldraw-office.automation.svc.cluster.local:3333
+originRequest:
+  access:
+    required: true
+    teamName: ${TEAM}
+    audTag:
+      - ${AUD}

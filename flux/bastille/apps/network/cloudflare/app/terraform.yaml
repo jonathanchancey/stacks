@@ -43,6 +43,12 @@ spec:
         - cloudflare_api_token
         - cloudflare_account_id
         - state_passphrase
+    - kind: Secret
+      name: tldraw-access
+      optional: true
+      varsKeys:
+        - tldraw_approver
+        - tldraw_friends_group_id
   writeOutputsToSecret:
     name: cloudflare-amp-stacks
     outputs:
