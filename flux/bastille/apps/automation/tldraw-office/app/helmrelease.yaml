@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/tldraw/office-server
-              tag: server-v1.26.0@sha256:151ed81c075b7db920bcb8c5416abce2db1822290e2f4be55bf6cf94cddf33ff
+              tag: server-v1.27.0@sha256:e4417747f8935c35322cf8a218c823c67b64b378779b27c062b762054aedb601
             env:
               ORIGIN: https://tldraw.chancey.dev
               IMAGE_STEP_CACHE_MB: "256"
