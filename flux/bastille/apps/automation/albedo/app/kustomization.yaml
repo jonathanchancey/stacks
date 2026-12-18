@@ -12,7 +12,6 @@ configMapGenerator:
   - name: albedo-web-config
     files:
       - nginx.conf=resources/nginx.conf
-      - previews.py=resources/previews.py
       - start-web.sh=resources/start-web.sh
     options:
       disableNameSuffixHash: true
