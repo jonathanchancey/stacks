@@ -34,11 +34,19 @@ spec:
           identifier: albedo
         annotations:
           reloader.stakater.com/auto: "true"
-        containers:
-          app:
-            image:
+        initContainers:
+          previews:
+            image: &albedoImage
               repository: ghcr.io/jonathanchancey/albedo
               tag: 20261205.41.1@sha256:fbb00e46b952ab3af267954ce3d9ab7b1b0064826a84f323559f0f4fb333055b
+            command: [/bin/python3, /config/previews.py]
+            securityContext: &restricted
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        containers:
+          app:
+            image: *albedoImage
             env:
               TZ: America/Los_Angeles
               ALBEDO_KERNEL_BUDGET_MB: "512"
@@ -75,10 +83,7 @@ spec:
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 3
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
+            securityContext: *restricted
             resources:
               requests:
                 cpu: 100m
@@ -107,10 +112,7 @@ spec:
                 spec:
                   tcpSocket:
                     port: 8080
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
+            securityContext: *restricted
             resources:
               requests:
                 cpu: 10m
@@ -138,14 +140,10 @@ spec:
         ports:
           http:
             port: 8080
-          frames:
-            port: 8081
     route:
       app:
-        # keep the oidc policy bound when the chart renders multiple routes.
-        forceRename: albedo
-        hostnames: &hostnames [albedo.chancey.dev]
-        parentRefs: &gateway
+        hostnames: [albedo.chancey.dev]
+        parentRefs:
           - name: edge
             namespace: network
             sectionName: https
@@ -156,17 +154,6 @@ spec:
             timeouts:
               request: 0s
               backendRequest: 0s
-      frames:
-        annotations:
-          gatus.home-operations.com/enabled: "false"
-        hostnames: *hostnames
-        parentRefs: *gateway
-        rules:
-          - matches:
-              - path: { type: PathPrefix, value: /frame }
-            backendRefs:
-              - identifier: app
-                port: frames
     persistence:
       secrets:
         type: secret
@@ -191,11 +178,23 @@ spec:
             web:
               - path: /albedo-home
                 readOnly: true
+      previews:
+        type: emptyDir
+        advancedMounts:
+          main:
+            previews:
+              - path: /previews
+            web:
+              - path: /previews
+                readOnly: true
       web-config:
         type: configMap
         name: albedo-web-config
         advancedMounts:
           main:
+            previews:
+              - path: /config
+                readOnly: true
             web:
               - path: /config
                 readOnly: true
