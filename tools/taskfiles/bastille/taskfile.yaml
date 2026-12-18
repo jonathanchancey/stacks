@@ -102,3 +102,34 @@ tasks:
           --image-tag latest \
           --service-port 80
       - tools/scripts/kubeconform.sh flux/bastille/apps/web/nginx-test/
+
+  stage-tldraw-sharing:
+    desc: prepare local changes to move tldraw behind cloudflare access
+    dir: "{{.ROOT_DIR}}/flux/bastille/apps"
+    requires:
+      vars: [TEAM, AUD]
+    env:
+      TEAM: "{{.TEAM}}"
+      AUD: "{{.AUD}}"
+      RULE: "{{.ROOT_DIR}}/tools/taskfiles/bastille/files/tldraw-ingress.tmpl.yaml"
+    vars:
+      CONFIG: network/cloudflared/app/resources/config.yaml
+      DNS: network/cloudflared/app/dnsendpoint.yaml
+      OFFICE: automation/tldraw-office/app/helmrelease.yaml
+    preconditions:
+      - sh: 'printf "%s" "$TEAM" | grep -Eq "^[a-z0-9][a-z0-9-]*$"'
+        msg: supply the team name without .cloudflareaccess.com
+      - sh: 'printf "%s" "$AUD" | grep -Eq "^[a-f0-9]{64}$"'
+        msg: supply the tldraw access application audience tag
+      - sh: yq -e '[.ingress[] | select(.hostname == "tldraw.chancey.dev")] | length == 0' {{.CONFIG}}
+      - sh: yq -e '[.spec.endpoints[] | select(.dnsName == "external.chancey.dev")] | length == 1' {{.DNS}}
+      - sh: yq -e '[.spec.endpoints[] | select(.dnsName == "tldraw.chancey.dev")] | length == 0' {{.DNS}}
+      - sh: yq -e 'select(.kind == "HelmRelease") | .spec.values.route.app.hostnames[0] == "tldraw.chancey.dev"' {{.OFFICE}}
+    cmds:
+      - >-
+        yq -i '.ingress = [(load(strenv(RULE)) | (.. | select(tag == "!!str")) |= envsubst(nu, ne))] + .ingress' {{.CONFIG}}
+      - cloudflared tunnel --config {{.CONFIG}} ingress validate
+      - >-
+        yq -i '.spec.endpoints += [(.spec.endpoints[] | select(.dnsName == "external.chancey.dev") | .dnsName = "tldraw.chancey.dev")]' {{.DNS}}
+      - >-
+        yq -i '(select(.kind == "HelmRelease") | .spec.values.route.app.enabled) = false' {{.OFFICE}}
