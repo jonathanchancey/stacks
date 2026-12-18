@@ -9,9 +9,17 @@ the app waits for the group and client to be ready before publishing its route.
 
 the web proxy in [`app/resources`](app/resources) forwards to albedo's loopback
 listener, keeping its browser key inside the pod. it checks the public origin
-before forwarding api requests and leaves artifact sandbox headers intact.
-only the edge gateway can reach its service. this grants access to the shared
-albedo instance; it does not create separate user workspaces.
+before forwarding api requests and preserves the artifact sandbox.
+only the edge gateway can reach its service. members share one workspace.
+
+previews use the same [oidc policy](identity/securitypolicy.yaml) as the app.
+the policy sets `SameSite=None` for all albedo login cookies so sandboxed
+media requests can include them. envoy checks the origin of writes and
+nginx blocks cross-site api requests.
+
+sign in again after changing the cookie policy. browsers that block
+third-party cookies can still block playback. albedo omits credentials
+when saving preview state or reporting errors, so those requests fail.
 
 after rotating albedo's browser link, restart the deployment so the proxy loads
 the new key. keep the home volume private and preserve it during recovery.
