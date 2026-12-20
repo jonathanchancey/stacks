@@ -7,6 +7,9 @@ metadata:
 spec:
   selectAllByDefault: true
   scrapeInterval: 1m
+  scrapeClasses:
+    - name: control-plane
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
   extraArgs:
     promscrape.maxScrapeSize: 64MiB
   replicaCount: 1

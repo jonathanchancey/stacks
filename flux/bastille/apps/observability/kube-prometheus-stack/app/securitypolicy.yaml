@@ -9,6 +9,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: kube-prometheus-stack-prometheus
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: metrics-explore
   oidc:
     provider:
       issuer: https://idm.chancey.dev/oauth2/openid/prometheus

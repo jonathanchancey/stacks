@@ -120,10 +120,10 @@ data:
           href: https://status.bastille.chancey.dev/
           icon: mdi-gate-#3cad4b
           description: Up/Down
-      - Prometheus:
-          href: https://prometheus.chancey.dev/
-          icon: prometheus.png
-          description: Time Series Database
+      - victoriametrics:
+          href: https://grafana.bastille.chancey.dev/explore
+          icon: mdi-chart-line-#60A5FA
+          description: explore metrics
       - Flux:
           href: https://flux.chancey.dev/
           icon: flux-cd.png
