@@ -63,7 +63,7 @@ spec:
         urlPrefix: /
         ssl: false
         port: 8080
-        prometheusEndpoint: http://prometheus-operated.observability.svc.cluster.local:9090
+        prometheusEndpoint: http://victoriametrics.observability.svc.cluster.local:8428
       mgr:
         hostNetwork: false
         modules:

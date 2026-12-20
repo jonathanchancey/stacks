@@ -9,5 +9,5 @@ roleRef:
   name: volsync-metrics-reader
 subjects:
   - kind: ServiceAccount
-    name: kube-prometheus-stack-prometheus
+    name: vmagent-bastille
     namespace: observability

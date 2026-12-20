@@ -105,7 +105,7 @@ spec:
             type: prometheus
             uid: prometheus
             access: proxy
-            url: http://prometheus-operated.observability.svc.cluster.local:9090
+            url: http://victoriametrics.observability.svc.cluster.local:8428
             jsonData:
               timeInterval: 1m
             isDefault: true
