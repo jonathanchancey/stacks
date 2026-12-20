@@ -1,0 +1,16 @@
+leaderElect: true
+scopedRBAC: true
+rbac:
+  serviceAccountTokenCreate: false
+  servicebindings:
+    create: false
+processClusterExternalSecret: false
+processClusterStore: false
+processClusterGenerator: false
+processClusterPushSecret: false
+processPushSecret: false
+serviceMonitor:
+  enabled: true
+  interval: 1m
+certController:
+  create: false

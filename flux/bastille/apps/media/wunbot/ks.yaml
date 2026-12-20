@@ -7,6 +7,8 @@ metadata:
   namespace: &namespace media
 spec:
   targetNamespace: *namespace
+  dependsOn:
+    - name: wunbot-eso
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
@@ -42,3 +44,35 @@ spec:
   interval: 1h
   retryInterval: 2m
   timeout: 5m
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: wunbot-eso
+  namespace: media
+spec:
+  targetNamespace: media
+  dependsOn:
+    - name: external-secrets
+      namespace: external-secrets
+    - name: openbao
+      namespace: flux-system
+  path: ./flux/bastille/apps/media/wunbot/credentials
+  prune: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+  healthChecks:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: wunbot-eso
+      namespace: media
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system

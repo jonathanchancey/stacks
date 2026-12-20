@@ -1,0 +1,65 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: external-secrets
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 3.0.0
+  url: oci://ghcr.io/external-secrets/charts/external-secrets
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-secrets
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: external-secrets
+  valuesFrom:
+    - kind: ConfigMap
+      name: external-secrets-values
+  values:
+    scopedNamespace: automation
+    crds:
+      createClusterExternalSecret: false
+      createClusterSecretStore: false
+      createClusterGenerator: false
+      createClusterPushSecret: false
+      createPushSecret: false
+    webhook:
+      replicaCount: 2
+      certManager:
+        enabled: true
+        cert:
+          issuerRef:
+            name: external-secrets-ca
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-secrets-media
+spec:
+  dependsOn:
+    - name: external-secrets
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: external-secrets
+  valuesFrom:
+    - kind: ConfigMap
+      name: external-secrets-values
+  values:
+    scopedNamespace: media
+    leaderElectionID: external-secrets-media
+    installCRDs: false
+    webhook:
+      create: false
