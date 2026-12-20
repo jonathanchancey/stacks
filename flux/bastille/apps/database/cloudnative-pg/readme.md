@@ -10,8 +10,10 @@ to verify that the plugin can create a backup.
 
 1. identify the original `barmanObjectName` and `serverName` in the source
    cluster's plugin settings.
-2. configure a separate cluster with that source under `externalClusters`.
-   see the recovery example in [cluster.yaml](cluster/cluster.yaml).
+2. configure a separate cluster with the original source under `externalClusters`.
+   see the [barman plugin recovery example](https://github.com/cloudnative-pg/plugin-barman-cloud/blob/v0.16.0/web/versioned_docs/version-0.16.0/usage.md#restoring-a-cluster).
+   omit `spec.plugins` for an isolated restore test. if the restored cluster needs backups,
+   give it a distinct wal archive destination; do not reuse the source's archive identity.
 3. set `bootstrap.recovery` to the source and the required recovery point.
    follow the [cloudnative-pg recovery procedure](https://cloudnative-pg.io/documentation/current/recovery/).
 4. verify the restored data and run application queries before you switch connections.
