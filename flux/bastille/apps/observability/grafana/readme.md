@@ -8,7 +8,8 @@ keep the uid stable so links still work.
 
 1. add a `GrafanaDashboard` to the app's `dashboards/` directory.
    use a pinned upstream revision when possible. see [volsync](../../storage/volsync/dashboards/grafanadashboard.yaml).
-2. match the [grafana instance](instance/grafana.yaml) with `dashboards: grafana`.
+2. match the [grafana instance](instance/grafana.yaml) with `dashboards: grafana` under `spec.instanceSelector.matchLabels`.
+   set `spec.allowCrossNamespaceImport: true` if the dashboard is outside `observability`.
 3. map upstream inputs to the [data source uids](app/helmrelease.yaml).
    `prometheus` queries victoriametrics. `loki` queries loki.
    mappings cannot replace hard-coded uids in upstream queries.
