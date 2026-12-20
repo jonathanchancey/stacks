@@ -12,13 +12,47 @@ to restore interactive consent, set `spec.disableConsentPrompt: false` on the op
 
 for administrative access, request a short-lived token for `openbao/openbao-operator` with audience `openbao` and exchange it at `auth/kubernetes/login` with role `operator`. use tls with the [listener ca](../../components/openbao-ca/ca.crt). on first commissioning, create recovery shares at `sys/rotate/recovery/init` and escrow them encrypted outside the cluster before taking the baseline backup. keep their recovery location with the seal recovery instructions. test recovery shares on the restored pod with a loopback-only listener, enabling `disable_unauthed_generate_root_endpoints = false` there for the drill. revoke the generated token.
 
-the [snapshot job](server/app/snapshot.yaml) publishes complete raft archives by atomic rename. size staging for two full archives plus overhead when expanding raft storage. volsync backs up the published archive through kopia.
+## snapshots
 
-if the mover repeatedly fails its `beforeSnapshot` check, follow the clone pvc's `spec.dataSource.name` to the volume snapshot. compare its `status.creationTime` with publication of the first complete `openbao.snap`. a pre-publication snapshot will keep yielding the same missing file. after confirming the live staging claim has the archive, set `spec.paused: true` on the replication source, wait for volsync to release the stale clone, then resume with `spec.paused: false`. verify the new kopia recovery point contains a nonempty `openbao.snap` with no file errors using the [backup procedure](../../../../docs/bastille-backups.md#recovery). a paused or empty run can also advance the last-sync timestamp.
+the [snapshot job](server/app/snapshot.yaml) publishes complete raft archives
+by atomic rename. volsync copies the published archive to kopia.
+when you expand raft storage, allow space for two full archives plus overhead
+on the staging claim.
+
+if the mover repeatedly fails its `beforeSnapshot` check, follow the clone
+pvc's `spec.dataSource.name` to the volume snapshot. compare
+`status.creationTime` with the time the job published the first complete
+`openbao.snap`. if the snapshot predates the archive, each retry
+uses a clone that lacks the file.
+
+1. confirm that the live staging claim contains the archive.
+2. set `spec.paused: true` on the replication source.
+3. wait for volsync to release the stale clone.
+4. set `spec.paused: false` to resume backups.
+5. verify that the new kopia snapshot contains a nonempty `openbao.snap`
+   and has no file errors. even a paused or empty run can advance the
+   last-sync timestamp.
 
 ## restore
 
-1. restore the kopia recovery point to a new pvc using the [backup procedure](../../../../docs/bastille-backups.md) with `sourceIdentity.sourceName: openbao`, `sourceIdentity.sourceNamespace: openbao`, and `sourceIdentity.sourcePVCName: openbao-snapshots`.
-2. start a temporary server in the openbao namespace with the same seal, listener, config and reviewer service account. give it empty raft storage, a read-only mount of the recovered claim, and distinct labels so the live service cannot select it.
-3. connect directly to the temporary pod over loopback tls. exchange an operator service account token there and run `bao operator raft snapshot restore /recovered/openbao.snap`.
-4. authenticate again after the backed-up roles replace the temporary state. verify a known value and policy, then remove the temporary resources. keep the production service selector and raft claim out of the drill.
+keep the production service selector and raft claim out of the drill.
+
+1. [restore the archive to a new pvc](../../components/volsync/backup/readme.md#recovery).
+   use these values for `sourceIdentity`.
+
+   ```yaml
+   sourceName: openbao
+   sourceNamespace: openbao
+   sourcePVCName: openbao-snapshots
+   ```
+
+2. start a temporary server in the openbao namespace. use the same seal,
+   listener, configuration and reviewer service account. give it empty raft
+   storage and mount the recovered claim read-only. use distinct labels
+   so the live service cannot select the temporary pod.
+3. connect to the temporary pod over loopback tls.
+4. exchange an operator service account token there.
+5. run `bao operator raft snapshot restore /recovered/openbao.snap`.
+6. after the restore replaces the temporary roles, authenticate again.
+7. verify a known value and policy.
+8. remove the temporary resources.

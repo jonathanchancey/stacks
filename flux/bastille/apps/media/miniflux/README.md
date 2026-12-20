@@ -5,11 +5,12 @@ new version, which runs database migrations before serving requests. expect a
 brief interruption during upgrades. flux retries a failed upgrade with the
 selected version.
 
-before upgrading, confirm a recoverable database point. to downgrade across a
-schema change:
+before you upgrade, confirm that you can recover the database.
+
+## downgrade across a schema change
 
 1. recover the pre-upgrade point into a separate cluster using the
-   [database recovery procedure](../../../../../docs/bastille-backups.md#recovery).
+   [database recovery procedure](../../database/cloudnative-pg/readme.md#recovery).
 2. set `spec.values.controllers.miniflux.replicas` to `0` in git. wait for flux
    to reconcile and every miniflux pod to terminate.
 3. restore only the miniflux database from the recovery cluster.
