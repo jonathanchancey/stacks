@@ -42,7 +42,7 @@ spec:
               DISCORD_BOT_TOKEN:
                 valueFrom:
                   secretKeyRef:
-                    name: wunbot-secret
+                    name: wunbot-eso
                     key: DISCORD_BOT_TOKEN
             probes:
               startup:

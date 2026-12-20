@@ -5,3 +5,10 @@ kind: Kustomization
 resources:
   - ./issuer.yaml
   - ./helmrelease.yaml
+configMapGenerator:
+  - name: external-secrets-values
+    files: [values.yaml]
+    options:
+      disableNameSuffixHash: true
+      labels:
+        reconcile.fluxcd.io/watch: Enabled
