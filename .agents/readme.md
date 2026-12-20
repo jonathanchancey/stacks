@@ -11,8 +11,9 @@ open a new login shell or use `nix develop --command` immediately.
 ## connect to bastille
 
 without project credentials, [.agents/resume](resume) skips the tunnel.
-for read-only access, start from a workstation with the bastille context
-and the amp cli.
+to set up read-only orb access, use the amp cli from a workstation with
+bastille as its current kubectl context. you need permission to read the
+`cloudflare-amp-stacks` secret in `network` and update the amp project.
 
 1. run [`nix develop --command task amp:sync-access-token`](../tools/taskfiles/amp/taskfile.yaml)
    to copy the [cloudflare service token](../flux/bastille/apps/network/cloudflare/readme.md)
