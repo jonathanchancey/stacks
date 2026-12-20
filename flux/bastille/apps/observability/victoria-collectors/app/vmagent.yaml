@@ -13,8 +13,11 @@ spec:
   extraArgs:
     promscrape.maxScrapeSize: 64MiB
   replicaCount: 1
-  externalLabels:
-    cluster: bastille
+  inlineRelabelConfig:
+    - sourceLabels: [cluster]
+      regex: "^$"
+      targetLabel: cluster
+      replacement: bastille
   remoteWrite:
     - url: http://victoriametrics.observability.svc.cluster.local:8428/api/v1/write
   resources:
