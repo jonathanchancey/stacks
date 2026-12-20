@@ -14,7 +14,7 @@ keep the uid stable so links still work.
    `prometheus` queries victoriametrics. `loki` queries loki.
    mappings cannot replace hard-coded uids in upstream queries.
 4. include the resource in [dashboards/kustomization.yaml](../../storage/volsync/dashboards/kustomization.yaml).
-   point the app's [flux kustomization](../../storage/volsync/ks.yaml) at that directory.
+   use a separate [flux kustomization](../../storage/volsync/ks.yaml) for `dashboards/`; leave the app's kustomization pointed at its existing directory.
 5. if the dashboard does not appear, inspect its `DashboardSynchronized` condition.
 
 if upstream lacks the dashboard or needs corrections, use local json or jsonnet.
