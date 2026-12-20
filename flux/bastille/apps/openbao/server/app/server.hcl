@@ -89,4 +89,26 @@ initialize "bootstrap" {
       token_explicit_max_ttl = "2m"
     }
   }
+  request "albedo-ivy-policy" {
+    operation = "update"
+    path = "sys/policies/acl/albedo-ivy"
+    data = {
+      policy = <<EOF
+path "sys/mounts/kv" { capabilities = ["read"] }
+path "kv/data/automation/albedo/ivy" { capabilities = ["read"] }
+EOF
+    }
+  }
+  request "albedo-ivy-role" {
+    operation = "update"
+    path = "auth/kubernetes/role/albedo-ivy"
+    data = {
+      bound_service_account_names = ["albedo-ivy"]
+      bound_service_account_namespaces = ["automation"]
+      audience = "openbao"
+      token_policies = ["albedo-ivy"]
+      token_no_default_policy = true
+      token_explicit_max_ttl = "2m"
+    }
+  }
 }

@@ -179,6 +179,15 @@ spec:
             app:
               - path: /var/run/secrets/albedo
                 readOnly: true
+      ivy:
+        type: secret
+        name: albedo-ivy
+        defaultMode: 0440
+        advancedMounts:
+          main:
+            app:
+              - path: /var/run/secrets/albedo-ivy
+                readOnly: true
       public-ca:
         type: configMap
         name: public-ca-bundle-20261020
