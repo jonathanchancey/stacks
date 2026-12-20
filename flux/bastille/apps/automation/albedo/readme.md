@@ -15,3 +15,8 @@ albedo instance; it does not create separate user workspaces.
 
 after rotating albedo's browser link, restart the deployment so the proxy loads
 the new key. keep the home volume private and preserve it during recovery.
+
+the `alert-watch` container waits for `~/alert-watch/watcher.py` on the home
+volume. restore the whole directory to preserve delivery state. check the
+container logs for errors and `~/alert-watch/readme.md` in the app container
+for polling and retry behavior.

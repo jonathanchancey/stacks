@@ -36,7 +36,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &albedoImage
               repository: ghcr.io/jonathanchancey/albedo
               tag: 20261205.41.1@sha256:fbb00e46b952ab3af267954ce3d9ab7b1b0064826a84f323559f0f4fb333055b
             env:
@@ -85,6 +85,24 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 2Gi
+          alert-watch:
+            image: *albedoImage
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                until [ -f /home/albedo/alert-watch/watcher.py ]; do sleep 60; done
+                exec /bin/python3 -I -B /home/albedo/alert-watch/watcher.py
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
           web:
             image:
               repository: docker.io/library/nginx
@@ -173,6 +191,12 @@ spec:
           main:
             app:
               - path: /home/albedo
+            alert-watch:
+              - path: /home/albedo/alert-watch
+                subPath: alert-watch
+              - path: /home/albedo/.albedo
+                subPath: .albedo
+                readOnly: true
             web:
               - path: /albedo-home
                 readOnly: true
