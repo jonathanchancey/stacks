@@ -37,6 +37,14 @@ spec:
       target:
         group: kustomize.toolkit.fluxcd.io
         kind: Kustomization
+    - # keep age identities out of namespaces watched by external secrets
+      patch: |-
+        - op: remove
+          path: /spec/decryption/secretRef
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        namespace: "(automation|media)"
     - # Add Kustomization defaults for all child Kustomizations
       patch: |-
         apiVersion: kustomize.toolkit.fluxcd.io/v1
