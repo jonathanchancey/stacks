@@ -55,6 +55,9 @@ instance:
           - op: add
             path: /spec/template/spec/containers/0/args/-
             value: --concurrent=20
+          - op: add
+            path: /spec/template/spec/containers/0/args/-
+            value: --sops-age-secret=sops-age
           - op: replace
             path: /spec/template/spec/volumes/0
             value:
