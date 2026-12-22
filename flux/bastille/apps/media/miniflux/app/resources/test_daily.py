@@ -42,3 +42,22 @@ class DailyTest(unittest.TestCase):
         self.assertNotIn("this week", body)
         rows.append((end - 2 * daily.DAY, "three/lab", "e", "fix: restore cilium policies"))
         self.assertIn("3 owners", daily.digest(end, rows, 4, 0))
+
+    def test_retry_resumes_after_quota_reset_and_prioritizes_new_issues(self):
+        end = datetime(2026, 1, 1, 12, tzinfo=UTC)
+        issues, pending = {}, {}
+        with patch.object(daily.Feed, "content", None), \
+             patch.object(daily, "repositories", side_effect=[["one", "two"], ["three"]]), \
+             patch.object(daily, "github", side_effect=[([], 10), OSError(), ([], 59), ([], 58)]) as github:
+            daily.refresh(end, issues, pending)
+            self.assertEqual(pending[end].count, 1)
+            with self.assertRaises(OSError):
+                daily.refresh(end, issues, pending)
+            daily.refresh(end + daily.DAY, issues, pending)
+            self.assertIn(end + daily.DAY, issues)
+            daily.refresh(end + daily.DAY, issues, pending)
+            self.assertIn("sampled 2 of", issues[end])
+            self.assertFalse(pending)
+            self.assertEqual([call.args[0] for call in github.call_args_list], [
+                "repos/one/commits", "repos/two/commits", "repos/three/commits", "repos/two/commits",
+            ])

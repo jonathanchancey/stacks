@@ -1,6 +1,7 @@
 """serve one private atom feed through miniflux's opt-in application proxy."""
 
 from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from html import escape
 from http.client import HTTPException
@@ -45,7 +46,7 @@ def github(path, **params):
         return json.load(response), int(response.headers.get("X-RateLimit-Remaining", "60"))
 
 
-def collect(end):
+def repositories(end):
     start = end - 7 * DAY
     query = f"topic:k8s-at-home,kubesearch archived:false fork:false pushed:>={start.date()}"
     results, _ = github("search/repositories", q=query, sort="stars", per_page=100)
@@ -55,36 +56,43 @@ def collect(end):
     # leave headroom under github's shared unauthenticated hourly limit.
     tail = names[25:]
     random.Random(end.date().isoformat()).shuffle(tail)
-    repos = names[:25] + tail[:15]
-    rows = []
-    capped = 0
-    sampled = 0
-    partial = False
-    for repo in repos:
-        try:
-            commits, remaining = github(
-                f"repos/{repo}/commits", since=start.isoformat(), until=end.isoformat(), per_page=100
-            )
-        except HTTPError as error:
-            if error.code in (404, 409):
+    return names[:25] + tail[:15]
+
+
+@dataclass
+class Sample:
+    remaining: list
+    rows: list = field(default_factory=list)
+    count: int = 0
+    capped: int = 0
+
+    def collect(self, end):
+        while self.remaining:
+            repo = self.remaining[0]
+            try:
+                commits, quota = github(
+                    f"repos/{repo}/commits", since=(end - 7 * DAY).isoformat(),
+                    until=end.isoformat(), per_page=100,
+                )
+            except HTTPError as error:
+                if error.code not in (404, 409):
+                    raise
+                self.remaining.pop(0)
                 continue
-            raise
-        sampled += 1
-        capped += len(commits) == 100
-        for item in commits:
-            if len(item["parents"]) > 1 or (item["author"] or {}).get("type") == "Bot":
-                continue
-            commit = item["commit"]
-            date = datetime.fromisoformat(commit["committer"]["date"])
-            subject = commit["message"].partition("\n")[0][:512]
-            rows.append((date, repo, item["sha"], subject))
-        if remaining <= 10:
-            partial = repo != repos[-1]
-            logging.warning("low github quota, stopping after %d repositories", sampled)
-            break
-    if not sampled:
-        raise ValueError("no readable repositories")
-    return rows, sampled, capped, partial
+            for item in commits:
+                if len(item["parents"]) > 1 or (item["author"] or {}).get("type") == "Bot":
+                    continue
+                commit = item["commit"]
+                date = datetime.fromisoformat(commit["committer"]["date"])
+                subject = commit["message"].partition("\n")[0][:512]
+                self.rows.append((date, repo, item["sha"], subject))
+            self.count += 1
+            self.capped += len(commits) == 100
+            self.remaining.pop(0)
+            if quota <= 10:
+                break
+        if not self.count:
+            raise ValueError("no readable repositories")
 
 
 def digest(end, rows, count, capped):
@@ -139,8 +147,8 @@ def digest(end, rows, count, capped):
         parts.append("</ul>")
     if not ranked:
         parts.append("<p>no changes passed the filters today.</p>")
-    parts.append(f"<p>24 hours ending {end:%Y-%m-%d %H:%M} utc · {count} public repositories"
-                 f" sampled · {capped} reached the 100-commit limit</p>")
+    parts.append(f"<p>24 hours ending {end:%Y-%m-%d %H:%M} utc · sampled {count}"
+                 f" of up to 40 repositories · {capped} reached the 100-commit limit</p>")
     return "".join(parts)
 
 
@@ -191,30 +199,48 @@ def cutoff(now):
     return noon if now >= noon else noon - DAY
 
 
+def refresh(latest, issues, pending):
+    for cache in (issues, pending):
+        for date in list(cache):
+            if date <= latest - 7 * DAY:
+                del cache[date]
+
+    # start today's issue first. rotate unfinished samples on hourly retries.
+    if latest not in issues and latest not in pending:
+        end = latest
+    elif pending:
+        end = next(iter(pending))
+    else:
+        return
+    sample = pending.pop(end, None)
+    pending[end] = sample
+    if sample is None or not sample.remaining:
+        sample = pending[end] = Sample(repositories(end))
+    previous = sample.count
+    try:
+        sample.collect(end)
+    finally:
+        if sample.count > previous:
+            issues[end] = digest(end, sample.rows, sample.count, sample.capped)
+            Feed.content = atom(max(issues), issues)
+            print(f"published {end.date()} (sample size {sample.count})", flush=True)
+    if not sample.remaining:
+        del pending[end]
+
+
 def serve():
     server = HTTPServer(("127.0.0.1", 8282), Feed)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     issues = {}
-    end = cutoff(datetime.now(UTC))
+    pending = {}
     while True:
-        # keep retrying the same issue until it ages out of the weekly feed.
-        end = max(end, cutoff(datetime.now(UTC)) - 6 * DAY)
+        latest = cutoff(datetime.now(UTC))
         try:
-            rows, count, capped, partial = collect(end)
-            if not partial or end not in issues:
-                issues[end] = digest(end, rows, count, capped)
-            issues = {date: body for date, body in issues.items() if date > end - 7 * DAY}
-            Feed.content = atom(end, issues)
-            print(f"published {end.date()} from {count} repositories", flush=True)
-            if partial and end == cutoff(datetime.now(UTC)):
-                time.sleep(3600)
-                continue
+            refresh(latest, issues, pending)
         except (OSError, HTTPException, ValueError, KeyError) as error:
-            logging.error("github collection failed, retrying in an hour: %s", error)
-            time.sleep(3600)
-            continue
-        end += DAY
-        time.sleep(max(1, (end - datetime.now(UTC)).total_seconds()))
+            logging.error("github collection failed: %s", error)
+        until_noon = (latest + DAY - datetime.now(UTC)).total_seconds()
+        time.sleep(max(1, min(3600, until_noon) if pending else until_noon))
 
 
 if __name__ == "__main__":
