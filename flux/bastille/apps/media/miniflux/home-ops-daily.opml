@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0" xmlns:miniflux="https://miniflux.app/opml">
+  <head><title>home-ops daily</title></head>
+  <body>
+    <outline text="homelab">
+      <outline text="home-ops daily" title="home-ops daily" type="rss"
+        xmlUrl="http://home-ops-daily.invalid/feed.atom"
+        htmlUrl="https://github.com/topics/k8s-at-home" miniflux:fetchViaProxy="true"/>
+    </outline>
+  </body>
+</opml>
