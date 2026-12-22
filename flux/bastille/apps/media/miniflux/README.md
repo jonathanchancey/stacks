@@ -31,4 +31,5 @@ rotating 15 more. edit `TOPICS` for weekly coverage and `NOISE` for exclusions.
 
 miniflux stores past entries. the container rebuilds the latest issue on startup.
 if the feed is stale, check `kubectl logs -n media deploy/miniflux -c daily`.
-github errors retry after an hour.
+when github quota runs low, the feed shows the smaller sample and retries
+after an hour.

@@ -42,13 +42,13 @@ def github(path, **params):
         headers={"User-Agent": "home-ops-daily"},
     )
     with urlopen(request, timeout=20) as response:
-        return json.load(response)
+        return json.load(response), int(response.headers.get("X-RateLimit-Remaining", "60"))
 
 
 def collect(end):
     start = end - 7 * DAY
     query = f"topic:k8s-at-home,kubesearch archived:false fork:false pushed:>={start.date()}"
-    results = github("search/repositories", q=query, sort="stars", per_page=100)
+    results, _ = github("search/repositories", q=query, sort="stars", per_page=100)
     names = [r["full_name"] for r in results["items"] if not r["private"]]
     if results["incomplete_results"] or not names:
         raise ValueError("incomplete github search")
@@ -59,10 +59,12 @@ def collect(end):
     rows = []
     capped = 0
     sampled = 0
+    partial = False
     for repo in repos:
         try:
-            commits = github(f"repos/{repo}/commits", since=start.isoformat(),
-                             until=end.isoformat(), per_page=100)
+            commits, remaining = github(
+                f"repos/{repo}/commits", since=start.isoformat(), until=end.isoformat(), per_page=100
+            )
         except HTTPError as error:
             if error.code in (404, 409):
                 continue
@@ -76,9 +78,13 @@ def collect(end):
             date = datetime.fromisoformat(commit["committer"]["date"])
             subject = commit["message"].partition("\n")[0][:512]
             rows.append((date, repo, item["sha"], subject))
+        if remaining <= 10:
+            partial = repo != repos[-1]
+            logging.warning("low github quota, stopping after %d repositories", sampled)
+            break
     if not sampled:
         raise ValueError("no readable repositories")
-    return rows, sampled, capped
+    return rows, sampled, capped, partial
 
 
 def digest(end, rows, count, capped):
@@ -190,10 +196,14 @@ def serve():
         if now < end:
             end -= DAY
         try:
-            issues[end] = digest(end, *collect(end))
+            rows, count, capped, partial = collect(end)
+            issues[end] = digest(end, rows, count, capped)
             issues = {date: body for date, body in issues.items() if date > end - 7 * DAY}
             Feed.content = atom(end, issues)
-            print(f"published {end.date()}", flush=True)
+            print(f"published {end.date()} from {count} repositories", flush=True)
+            if partial:
+                time.sleep(3600)
+                continue
         except (OSError, HTTPException, ValueError, KeyError) as error:
             logging.error("github collection failed, retrying in an hour: %s", error)
             time.sleep(3600)
