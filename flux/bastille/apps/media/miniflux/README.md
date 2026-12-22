@@ -16,3 +16,19 @@ before you upgrade, confirm that you can recover the database.
 3. restore only the miniflux database from the recovery cluster.
 4. revert the image and restore the original replica count in the same git
    change so the older image starts against the restored database.
+
+## home-ops daily
+
+[import](https://miniflux.chancey.dev/import) [home-ops-daily.opml](home-ops-daily.opml)
+to add the feed under `homelab`. the file selects the application proxy for this
+subscription. the proxy listens on pod loopback and answers only
+`http://home-ops-daily.invalid/feed.atom`. leave it unchecked for other feeds.
+
+the [daily container](app/resources/daily.py) ranks public commit subjects from
+the `k8s-at-home` and `kubesearch` topics at 12:00 utc. it checks up to 100
+commits per repository, sampling the top 25 active repositories by stars and
+rotating 15 more. edit `TOPICS` for weekly coverage and `NOISE` for exclusions.
+
+miniflux stores past entries. the container rebuilds the latest issue on startup.
+if the feed is stale, check `kubectl logs -n media deploy/miniflux -c daily`.
+github errors retry after an hour.
