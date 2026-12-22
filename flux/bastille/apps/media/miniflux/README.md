@@ -24,6 +24,10 @@ to add the feed under `homelab`. the file selects the application proxy for this
 subscription. the proxy listens on pod loopback and answers only
 `http://home-ops-daily.invalid/feed.atom`. leave it unchecked for other feeds.
 
+before changing the application proxy, check for existing subscriptions with
+`fetch_via_proxy` enabled and no `proxy_url`. clear that setting on unrelated
+feeds before rollout.
+
 the [daily container](app/resources/daily.py) ranks public commit subjects from
 the `k8s-at-home` and `kubesearch` topics at 12:00 utc. it checks up to 100
 commits per repository, sampling the top 25 active repositories by stars and

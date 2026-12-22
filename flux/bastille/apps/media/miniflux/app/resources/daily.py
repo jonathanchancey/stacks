@@ -119,7 +119,7 @@ def digest(end, rows, count, capped):
         if len(peers) < 3 or not any(recent for recent, _ in peers.values()):
             continue
         examples = [f'<a href="{url}">{owner}</a>' for owner, (_, url) in peers.items()]
-        trends.append(f"<li>{topic} · {len(peers)} repos including {', '.join(examples[:3])}</li>")
+        trends.append(f"<li>{topic} · {len(peers)} owners including {', '.join(examples[:3])}</li>")
     if trends:
         parts.extend(["<h3>this week across peers</h3><ul>", *trends[:4], "</ul>"])
 
@@ -186,29 +186,35 @@ class Feed(BaseHTTPRequestHandler):
         pass
 
 
+def cutoff(now):
+    noon = now.replace(hour=12, minute=0, second=0, microsecond=0)
+    return noon if now >= noon else noon - DAY
+
+
 def serve():
     server = HTTPServer(("127.0.0.1", 8282), Feed)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     issues = {}
+    end = cutoff(datetime.now(UTC))
     while True:
-        now = datetime.now(UTC)
-        end = now.replace(hour=12, minute=0, second=0, microsecond=0)
-        if now < end:
-            end -= DAY
+        # keep retrying the same issue until it ages out of the weekly feed.
+        end = max(end, cutoff(datetime.now(UTC)) - 6 * DAY)
         try:
             rows, count, capped, partial = collect(end)
-            issues[end] = digest(end, rows, count, capped)
+            if not partial or end not in issues:
+                issues[end] = digest(end, rows, count, capped)
             issues = {date: body for date, body in issues.items() if date > end - 7 * DAY}
             Feed.content = atom(end, issues)
             print(f"published {end.date()} from {count} repositories", flush=True)
-            if partial:
+            if partial and end == cutoff(datetime.now(UTC)):
                 time.sleep(3600)
                 continue
         except (OSError, HTTPException, ValueError, KeyError) as error:
             logging.error("github collection failed, retrying in an hour: %s", error)
             time.sleep(3600)
             continue
-        time.sleep(max(1, (end + DAY - datetime.now(UTC)).total_seconds()))
+        end += DAY
+        time.sleep(max(1, (end - datetime.now(UTC)).total_seconds()))
 
 
 if __name__ == "__main__":
