@@ -9,22 +9,36 @@ before you upgrade, confirm that you can recover the database.
 
 ## runtime credentials
 
-the [external secret](credentials/runtime.yaml) syncs the five runtime fields
-from `kv/media/miniflux` to `miniflux-eso`. keep `INIT_POSTGRES_*` out of this
-record. the [helm release](app/helmrelease.yaml) still uses `miniflux-secret`.
+the app reads runtime credentials from `miniflux-eso`. the
+[external secret](credentials/runtime.yaml) syncs all five fields from
+`kv/media/miniflux` in openbao. flux waits for the sync to be ready before
+updating the app. reloader restarts the pod when the secret changes.
 
-the [bootstrap requests](../../openbao/server/app/server.hcl) grant read access
-on a fresh store. for an initialized store or after restoring a snapshot that
-predates these requests, [sign in as an
-operator](../../openbao/readme.md) and apply the `miniflux-eso-policy` and
-`miniflux-eso-role` requests through the api.
+the `init-db` container reads the five `INIT_POSTGRES_*` keys from
+`miniflux-secret`. keep the init keys in the [sops secret](app/secret.sops.yaml)
+and out of the openbao record. when rotating the database password, update both
+`DATABASE_URL` in openbao and `INIT_POSTGRES_PASS` in sops.
 
-to seed the record, copy only the five fields named in the external secret from
-`media/miniflux-secret` into a single kv version. pass the decoded values
-directly to openbao without printing them or writing plaintext files. restore
-all five fields together. before switching the app, check that
-`kubectl -n media get externalsecret miniflux-eso` reports ready and compare
-the synced values with `miniflux-secret` without printing them.
+### recover runtime credentials
+
+for a bad record, recover the last valid kv version that matches the active
+credentials. for loss of the store, [restore openbao](../../openbao/readme.md#restore).
+if the store lacks the miniflux grants,
+[sign in as an operator](../../openbao/readme.md) and apply
+`miniflux-eso-policy` and `miniflux-eso-role` from the
+[bootstrap requests](../../openbao/server/app/server.hcl).
+
+if you need to seed a missing record, copy the five runtime fields from
+`miniflux-secret` only if all five still match the active credentials. otherwise
+recover current values from their issuers or rotate the affected credentials.
+write all five fields in one kv version without printing them or saving
+plaintext files. check that `kubectl -n media get externalsecret miniflux-eso`
+reports ready.
+
+to roll back, verify the five runtime values in `miniflux-secret` and update
+any stale copies in sops. replace the app's `envFrom` with five explicit
+`secretKeyRef` entries from `miniflux-secret` so the setup password stays
+in `init-db`. remove the app's `miniflux-eso` dependency in the same change.
 
 ## downgrade across a schema change
 
