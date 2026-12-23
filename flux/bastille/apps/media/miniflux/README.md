@@ -13,22 +13,16 @@ the [external secret](credentials/runtime.yaml) syncs the five runtime fields
 from `kv/media/miniflux` to `miniflux-eso`. keep `INIT_POSTGRES_*` out of this
 record. the [helm release](app/helmrelease.yaml) still uses `miniflux-secret`.
 
-on a fresh store, [sign in as an operator](../../openbao/readme.md) and grant
-the sync service account read access.
+the [bootstrap requests](../../openbao/server/app/server.hcl) grant read access
+on a fresh store. for an initialized store or after restoring a snapshot that
+predates these requests, [sign in as an
+operator](../../openbao/readme.md) and apply the `miniflux-eso-policy` and
+`miniflux-eso-role` requests through the api.
 
-```sh
-bao policy write miniflux-eso - <<'EOF'
-path "sys/mounts/kv" { capabilities = ["read"] }
-path "kv/data/media/miniflux" { capabilities = ["read"] }
-EOF
-bao write auth/kubernetes/role/miniflux-eso \
-  bound_service_account_names=miniflux-eso \
-  bound_service_account_namespaces=media \
-  audience=openbao token_policies=miniflux-eso \
-  token_no_default_policy=true token_explicit_max_ttl=2m
-```
-
-restore the five fields together. before switching the app, check that
+to seed the record, copy only the five fields named in the external secret from
+`media/miniflux-secret` into a single kv version. pass the decoded values
+directly to openbao without printing them or writing plaintext files. restore
+all five fields together. before switching the app, check that
 `kubectl -n media get externalsecret miniflux-eso` reports ready and compare
 the synced values with `miniflux-secret` without printing them.
 

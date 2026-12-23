@@ -94,6 +94,28 @@ EOF
       token_explicit_max_ttl = "2m"
     }
   }
+  request "miniflux-eso-policy" {
+    operation = "update"
+    path = "sys/policies/acl/miniflux-eso"
+    data = {
+      policy = <<EOF
+path "sys/mounts/kv" { capabilities = ["read"] }
+path "kv/data/media/miniflux" { capabilities = ["read"] }
+EOF
+    }
+  }
+  request "miniflux-eso-role" {
+    operation = "update"
+    path = "auth/kubernetes/role/miniflux-eso"
+    data = {
+      bound_service_account_names = ["miniflux-eso"]
+      bound_service_account_namespaces = ["media"]
+      audience = "openbao"
+      token_policies = ["miniflux-eso"]
+      token_no_default_policy = true
+      token_explicit_max_ttl = "2m"
+    }
+  }
   request "albedo-ivy-policy" {
     operation = "update"
     path = "sys/policies/acl/albedo-ivy"
