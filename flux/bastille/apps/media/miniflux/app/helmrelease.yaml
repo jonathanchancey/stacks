@@ -38,9 +38,32 @@ spec:
             image:
               repository: ghcr.io/home-operations/postgres-init
               tag: ${POSTGRESQL_MAJOR_VERSION}
-            envFrom: &envFrom
-              - secretRef:
-                  name: miniflux-secret
+            env:
+              INIT_POSTGRES_DBNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_DBNAME
+              INIT_POSTGRES_HOST:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_HOST
+              INIT_POSTGRES_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_USER
+              INIT_POSTGRES_PASS:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_PASS
+              INIT_POSTGRES_SUPER_PASS:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_SUPER_PASS
         containers:
           app:
             image:
@@ -63,7 +86,9 @@ spec:
               POLLING_SCHEDULER: entry_frequency
               POLLING_FREQUENCY: "15"
               RUN_MIGRATIONS: "1"
-            envFrom: *envFrom
+            envFrom:
+              - secretRef:
+                  name: miniflux-eso
             probes:
               liveness: &probes
                 enabled: true
