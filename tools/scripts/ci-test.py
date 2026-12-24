@@ -284,5 +284,10 @@ class ImageChecks(unittest.TestCase):
             images.check_images([], [])
 
 
+def load_tests(loader, tests, pattern):
+    tests.addTests(loader.loadTestsFromModule(load("test_openbao_recovery")))
+    return tests
+
+
 if __name__ == "__main__":
     unittest.main()

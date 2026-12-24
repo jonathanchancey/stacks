@@ -1,8 +1,10 @@
 # openbao
 
+to move an app's runtime credentials out of sops, follow the [migration checklist](migration.md).
+
 the singleton stores raft on ceph and unlocks with the sops-managed [static seal](server/app/seal.sops.yaml). keep the age identity and backup repository access recoverable outside bastille. retain the matching seal key for every retained backup. cert-manager issues the internal listener certificate independently of openbao.
 
-[server.hcl](server/app/server.hcl) initializes an empty datastore. apply later policy or auth changes through the api as well. reserve workload creation, pod exec, secret access and operator token issuance in this namespace for trusted administrators and controllers. consumers authenticate remotely from their own namespaces.
+## sign-in
 
 for browser access, open [openbao](https://openbao.chancey.dev/), sign in to kanidm, choose the openbao application, then select sign in with the oidc provider. the [kanidm client](../auth-system/kanidm-managed/app/openbao.yaml) grants access to `openbao-operators` and skips interactive consent. the [authorization route](../auth-system/kanidm-managed/app/openbao-route.yaml) lets the popup follow kanidm’s 303 callback redirect. if the session expires before sign-in, start again from the openbao homepage. use [token sign-in](https://openbao.chancey.dev/ui/vault/auth?with=token) for direct administrative access.
 
@@ -10,7 +12,73 @@ to check browser sign-in, suppress the referrer and confirm the portal flow sign
 
 to restore interactive consent, set `spec.disableConsentPrompt: false` on the openbao client and wait for kaniop to reconcile before removing the field.
 
-for administrative access, request a short-lived token for `openbao/openbao-operator` with audience `openbao` and exchange it at `auth/kubernetes/login` with role `operator`. use tls with the [listener ca](../../components/openbao-ca/ca.crt). on first commissioning, create recovery shares at `sys/rotate/recovery/init` and escrow them encrypted outside the cluster before taking the baseline backup. keep their recovery location with the seal recovery instructions. test recovery shares on the restored pod with a loopback-only listener, enabling `disable_unauthed_generate_root_endpoints = false` there for the drill. revoke the generated token.
+if kanidm is unavailable and kubernetes is running, request a short-lived token
+for `openbao/openbao-operator` with audience `openbao`. exchange it at
+`auth/kubernetes/login` with role `operator` over tls using the
+[listener ca](../../components/openbao-ca/ca.crt).
+
+## bootstrap
+
+[server.hcl](server/app/server.hcl) initializes an empty datastore. apply later
+policy or auth changes through the api as well. reserve workload creation,
+pod exec, secret access and operator token issuance in this namespace for
+trusted administrators and controllers. consumers authenticate remotely from
+their own namespaces.
+
+on first commissioning, create recovery shares at `sys/rotate/recovery/init`
+and escrow them encrypted outside the cluster before taking the baseline backup.
+
+## offline recovery kit
+
+the [kit](../../../../tools/scripts/openbao_recovery.py) holds the static seal
+and its id, the kopia password and the recovery share. keep the paper key
+separate. keep access to backup storage and kubernetes bootstrap independent
+of openbao and kanidm. recovery also needs the matching raft archive.
+
+1. on an offline machine, generate a native post-quantum identity with
+   `age-keygen -pq`. record the private line on paper and check the transcription.
+   transfer only the public recipient.
+2. put one `age1pq1` recipient and one or two `age1tagpq1` recipients in a file,
+   one per line. install [age-plugin-yubikey](https://github.com/str4d/age-plugin-yubikey/releases/tag/v0.6.0)
+   0.6.0 or later on the machine with the key. export each device's public
+   recipient and identity stub. keep the stubs with the kit. each recipient
+   can decrypt the kit independently.
+3. from the repository root, pack to a new path on a local filesystem.
+   `.private` must contain `bastille-openbao-recovery.sops.yaml`
+   with the share in `data.recovery_key`.
+
+   ```sh
+   nix develop --command task openbao:pack -- --recipients .private/recipients.txt --output .private/kit.age
+   nix develop --command task openbao:verify -- --kit .private/kit.age --identity .private/yubikey.txt --compare
+   ```
+
+4. verify each device separately. enter the piv pin, then touch the flashing
+   key. if the pin is rejected, stop. guessing can block piv.
+5. on the offline machine, verify the same file with a copy of the script,
+   python 3 and age 1.4 or later. the dash prompts for the paper key without
+   echoing it.
+
+   ```sh
+   python3 openbao_recovery.py verify --kit kit.age --identity -
+   ```
+
+offline verification checks that the supplied identity can decrypt and
+authenticate the kit and that the payload has valid fields. `--compare` also
+checks those fields against the current sops inputs and seal configuration.
+prove recovery separately by restoring a matching snapshot in isolation.
+test the recovery share on the restored pod using a loopback-only listener
+with `disable_unauthed_generate_root_endpoints = false`. revoke the generated token.
+
+use `--stage` only to rehearse with one recipient and disposable inputs.
+if verification fails, check the recipient and inputs before packing to a
+fresh path. keep the previous kit until each new recipient passes verification
+and a snapshot restore succeeds. retain the kit that matches each backup.
+
+run the synthetic tool tests from the repository root.
+
+```sh
+nix develop --no-update-lock-file --command python3 -B -m unittest discover -s tools/scripts -p test_openbao_recovery.py
+```
 
 ## snapshots
 
@@ -36,6 +104,14 @@ uses a clone that lacks the file.
 ## restore
 
 keep the production service selector and raft claim out of the drill.
+after storage loss, pause scheduled copies and select a complete snapshot from
+before the loss. a new, empty store can pass health checks and publish snapshots.
+
+decrypt the kit on a trusted machine. direct the output to a new, private file
+on a memory filesystem. `kopia_password` opens the repository. use
+`seal_key_b64` as the kubernetes secret's `data.key` and match `seal_key_id`
+to the static seal configuration. `recovery_key` authorizes emergency access
+after unsealing. remove the plaintext file as soon as you finish using it.
 
 1. [restore the archive to a new pvc](../../components/volsync/backup/readme.md#recovery).
    use these values for `sourceIdentity`.
@@ -54,5 +130,7 @@ keep the production service selector and raft claim out of the drill.
 4. exchange an operator service account token there.
 5. run `bao operator raft snapshot restore /recovered/openbao.snap`.
 6. after the restore replaces the temporary roles, authenticate again.
-7. verify a known value and policy.
-8. remove the temporary resources.
+7. restart the isolated server and confirm that it unseals unattended.
+   check the expected kv entries, service account bindings and oidc role.
+8. remove the temporary resources. after a production recovery, confirm that
+   every affected external secret syncs before resuming scheduled copies.
