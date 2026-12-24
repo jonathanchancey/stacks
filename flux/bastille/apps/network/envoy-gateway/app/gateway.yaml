@@ -38,6 +38,13 @@ spec:
             - type: File
               file:
                 path: /dev/stdout
+        - type: Listener
+          matches:
+            - "response.code_details == 'filter_chain_not_found'"
+          sinks:
+            - type: File
+              file:
+                path: /dev/stdout
   provider:
     type: Kubernetes
     kubernetes:
