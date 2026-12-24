@@ -5,8 +5,10 @@ after tofu apply task to:
 - fetch talosconfig output and merge kubeconfig
 - apply crds, ns, and secrets
 
-set `SOPS_AGE_KEY_FILE` to a private file with one [required flux identity](sops.md)
-per line. include the legacy identity while the checkout still needs it.
+run from this directory before starting flux. set `SOPS_AGE_KEY_FILE` to a
+private file with one [required flux identity](sops.md) per line. include
+the legacy identity while the checkout still needs it. seed `sops-age` for
+the controller and the temporary reader if this revision uses one.
 
 ```bash
 kubectl apply -f namespace.yaml
@@ -14,7 +16,14 @@ kubectl create namespace cert-manager --dry-run=client -o yaml | kubectl apply -
 for namespace in cert-manager flux-system; do
   kubectl kustomize ../components/public-ca | kubectl apply --namespace "$namespace" -f -
 done
-kubectl create secret generic sops-age --namespace flux-system --from-file=age.agekey="${SOPS_AGE_KEY_FILE:?set the flux identity file}"
+parent_reader=$(yq -er 'select(.metadata.name == "bastille-apps") |
+  .spec.decryption.secretRef.name' ../config/ks.yaml) || exit 1
+kubectl create secret generic sops-age --namespace flux-system \
+  --from-file=age.agekey="${SOPS_AGE_KEY_FILE:?set the flux identity file}" || exit 1
+if [[ "$parent_reader" != sops-age ]]; then
+  kubectl create secret generic "$parent_reader" --namespace flux-system \
+    --from-file=age.agekey="$SOPS_AGE_KEY_FILE" || exit 1
+fi
 kubectl create secret generic github-token-auth-ro \
         --namespace flux-system \
         --from-literal=username=jonathanchancey \
