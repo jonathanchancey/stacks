@@ -1,0 +1,8 @@
+---
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - group: external-secrets.io
+        kind: SecretStore
+        path: spec/provider/openBao/caProvider/name

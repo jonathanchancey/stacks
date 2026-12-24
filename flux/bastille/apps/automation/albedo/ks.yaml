@@ -17,6 +17,8 @@ spec:
       namespace: *namespace
     - name: albedo-ivy
       namespace: *namespace
+    - name: albedo-sedge
+      namespace: *namespace
     - name: rook-ceph-cluster
       namespace: rook-ceph
     - name: volsync
@@ -94,6 +96,38 @@ spec:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       name: albedo-ivy
+      namespace: automation
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: albedo-sedge
+  namespace: automation
+spec:
+  targetNamespace: automation
+  dependsOn:
+    - name: external-secrets
+      namespace: external-secrets
+    - name: openbao
+      namespace: flux-system
+  path: ./flux/bastille/apps/automation/albedo/sedge
+  prune: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+  healthChecks:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: albedo-sedge
       namespace: automation
   healthCheckExprs:
     - apiVersion: external-secrets.io/v1

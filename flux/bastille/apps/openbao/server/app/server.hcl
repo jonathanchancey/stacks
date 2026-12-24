@@ -138,4 +138,26 @@ EOF
       token_explicit_max_ttl = "2m"
     }
   }
+  request "albedo-sedge-policy" {
+    operation = "update"
+    path = "sys/policies/acl/albedo-sedge"
+    data = {
+      policy = <<EOF
+path "sys/mounts/kv" { capabilities = ["read"] }
+path "kv/data/automation/albedo/sedge" { capabilities = ["read"] }
+EOF
+    }
+  }
+  request "albedo-sedge-role" {
+    operation = "update"
+    path = "auth/kubernetes/role/albedo-sedge"
+    data = {
+      bound_service_account_names = ["albedo-sedge"]
+      bound_service_account_namespaces = ["automation"]
+      audience = "openbao"
+      token_policies = ["albedo-sedge"]
+      token_no_default_policy = true
+      token_explicit_max_ttl = "2m"
+    }
+  }
 }

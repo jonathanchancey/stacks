@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: albedo-sedge
+spec:
+  refreshInterval: 10m
+  secretStoreRef:
+    kind: SecretStore
+    name: albedo-sedge
+  target:
+    name: albedo-sedge
+    template:
+      mergePolicy: Replace
+      data:
+        # a missing or empty value fails rendering and keeps the last valid secret.
+        github_app_id: '{{ index (regexFindAll "(?s)^.+$" (mustFromJson .runtime).github_app_id 1) 0 }}'
+        github_client_id: '{{ index (regexFindAll "(?s)^.+$" (mustFromJson .runtime).github_client_id 1) 0 }}'
+        github_private_key: '{{ index (regexFindAll "(?s)^.+$" (mustFromJson .runtime).github_private_key 1) 0 }}'
+  data:
+    - secretKey: runtime
+      remoteRef:
+        key: automation/albedo/sedge
