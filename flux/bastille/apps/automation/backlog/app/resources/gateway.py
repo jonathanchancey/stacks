@@ -90,12 +90,12 @@ class Gateway(ThreadingHTTPServer):
         self.needs_restore = False
 
     def refresh(self):
-        self.synced = False
         if self.needs_restore:
             self.restore()
         try:
             self.board.refresh()
         except Exception:
+            self.synced = False
             self.restore()
             raise
         self.synced = True
@@ -155,7 +155,12 @@ class Handler(BaseHTTPRequestHandler):
     def health(self):
         try:
             status, _, body = request_backend("GET", "/api/status", timeout=2)
-            if status == 200 and json.loads(body).get("initialized") and not self.server.backend_uncertain:
+            if (
+                self.server.synced
+                and not self.server.backend_uncertain
+                and status == 200
+                and json.loads(body).get("initialized")
+            ):
                 return self.reply(200, {"ok": True})
         except (HTTPException, OSError, ValueError):
             pass
