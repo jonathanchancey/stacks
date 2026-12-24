@@ -1,0 +1,19 @@
+---
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: backlog
+spec:
+  kanidmRef:
+    name: kanidm-managed
+    namespace: auth-system
+  displayname: backlog
+  origin: https://backlog.chancey.dev
+  redirectUrl:
+    - https://backlog.chancey.dev/oauth2/callback
+  scopeMap:
+    - group: backlog-users
+      scopes: [openid, profile, email]
+  secretKeyAliases:
+    clientSecret: [client-secret]
+  strictRedirectUrl: true
