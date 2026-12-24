@@ -156,8 +156,6 @@ spec:
         ports:
           http:
             port: 8080
-          frames:
-            port: 8081
     route:
       app:
         hostnames: [albedo.chancey.dev]

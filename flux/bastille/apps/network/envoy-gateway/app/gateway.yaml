@@ -31,6 +31,8 @@ spec:
               response_code: '%RESPONSE_CODE%'
               response_code_details: '%RESPONSE_CODE_DETAILS%'
               duration: '%DURATION%'
+              bytes_received: '%BYTES_RECEIVED%'
+              bytes_sent: '%BYTES_SENT%'
               start_time: '%START_TIME%'
           sinks:
             - type: File
