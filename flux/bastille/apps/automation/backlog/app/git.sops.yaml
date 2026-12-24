@@ -1,0 +1,21 @@
+apiVersion: v1
+data:
+  identity: ENC[AES256_GCM,data:vyxNRYZXxr1tZvKRcUu44PL2MMqG/UEnSUWPXQQhkkQo6Knqj+EB5uNDb3Np3ICRsFLVZUu3SyznczU/jSThJMH5NpnPqsO6wJ08LfyoQOrid+f1vMJi86lwYmejrFr6GXWCHLzboXaf6jzkTMOkch3LdJzO6o1FPhaNhlGkDaCurv3UGkptCAwAE6dM5jO81FMVPhP4cOhRZ7OEz2cjraiI81RtbBYx5pT1z/fZDD126z1LKHNV3Z2TiViORKoMGG5PWgSfdCDWvu7zzrUpg+SSOe/Tr3rvg1A2KphfS2l0ii4HJCZOC1InNw62g3bQjZ2ESMzj0UYTHmXeP3fhWoDG3q9S3+cWss3G2R+lBTi6p5lL64fSW0DI4OaPC3btlPNyMNObqxBt/EDMfbtkhWvi8uqmhEh+4lO59JYYWa691CrtKg5Waqrn91eZVwyZGjkUTISGewKyylpIDk+TqsCSG+mjn7TDpjNSI23jiOU6EW+dWyCnB2Ip+wgtaueJNa1yr8wyxEqiCTuTS+WJPIFBIrWCvuWbcSq3rmeM/6UwDWs+6P8pYIxmnYIWFBZGL8Q2+eoFcaVVJIMBB/KO1mU91cbufnZ8GfvywqAi6YYTCX2Vw7MPwjLKnKSakslq3mwsGdIj5zbCwl+JQCFnUG/XtmgtbLEaQO9JVlz+KN6TZAHQeetJblOe+vzLi2NvDFpJ0Q==,iv:FyJZWCJcrWyKrbp6OFfmCOvaX0h9DlT56CGrg3X8iAI=,tag:HGQBSapuNMkdIrDbo5thbA==,type:str]
+kind: Secret
+metadata:
+  name: backlog-git
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBDWktiaU5CTDRSR2MxR0t2
+        cjFKZVFtTjh4a21HMzcyVVJ3NFFOcytXTjFZCk9Uc3ZZeG1uVk9rZHB4bTJWeUpB
+        UjBUQkVjTVZNY1pJTzhCcTNLbHlEek0KLS0tIC9kTGR2N2NGR1pXNEEzQjJNNmtZ
+        QkRPRVczTGNhSXNlNHFyOWNOdy9ldU0K2hQqGdjGgiHb8tX04mDMw4FSchQy5hSI
+        z974HLQeE9rku95u3bKj0Dc0lgu/hU1OJyy2xB5og3bK89Lgsg1cDQ==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1rl8s5e3al83x28ecwpn7ed3773uvyuhhvqujc47dz4chpw7xvc6qlzd8hq
+  encrypted_regex: ^(username|password|user|pass|secret|token|ca|data|stringData|members)$
+  lastmodified: "2026-12-24T01:22:33Z"
+  mac: ENC[AES256_GCM,data:yrMvO5K8HfwQHr/9X94p31B4bkWotmjb14eer7DNHmJqq7eBR2YsBCbU/NDmpte/qpSqkTmy1dHDqoXvbRGba3+4LYxEPzH33XNGxa/qL9JvLcvX0DFuSzo25EO5eeczOwbshMABzqfAuVoGGS9uENo46IP7Dgwt4BmY2GJKU0E=,iv:bKZjTvCvEoPSFVAYh3klcctjzmnIRtbA4TUU/O8lBBY=,tag:nt+9tNvrwq+wQKmcB9ZOSQ==,type:str]
+  version: 3.13.3

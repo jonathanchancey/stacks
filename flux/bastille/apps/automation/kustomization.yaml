@@ -7,6 +7,7 @@ resources:
   - ./namespace.yaml
   - ../../components/public-ca
   - ./albedo/ks.yaml
+  - ./backlog/ks.yaml
   - ./home-assistant/ks.yaml
   - ./mosquitto/ks.yaml
   - ./tldraw-office/ks.yaml

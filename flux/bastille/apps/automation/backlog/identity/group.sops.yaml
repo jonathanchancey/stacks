@@ -1,0 +1,25 @@
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: backlog-users
+spec:
+  kanidmRef:
+    name: kanidm-managed
+    namespace: auth-system
+  members:
+    - ENC[AES256_GCM,data:N5dYMH/JNMY=,iv:7h8NMaI1ENZvoRfekrG1jiC3N2n1xSbaqm38uBLKfvY=,tag:OqnM0V0eA7Q1N1OV/Q6NuA==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBTeDdIYWVMcWpsZGRpcEpP
+        eHFZT2JCL2hnMVB6MmNMUXh3WEtIVW5RSWdJCjBZdnNjUjVLMnRXOTFtd2cxS3pZ
+        ZGZQY1hxNm40TXp2VFhvMTZUUW50dE0KLS0tIDFBK0VyaDc0S2tsUXF2WVNDbGsw
+        S2dkUWsxb05EWlNJdDIwZy9KdEZtSmsK5AX9MNzDDbomj+mLWX+0iINds+ddfH5O
+        f5U0gSIRVOB7O1D5++t4yt9CgQaRyrMoocW3SeU8hwQ5gPjwjP69lg==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1rl8s5e3al83x28ecwpn7ed3773uvyuhhvqujc47dz4chpw7xvc6qlzd8hq
+  encrypted_regex: ^(username|password|user|pass|secret|token|ca|data|stringData|members)$
+  lastmodified: "2026-12-24T01:22:18Z"
+  mac: ENC[AES256_GCM,data:cFAmQI/k1otzwYEAY9n69MYqjI8FMxdTBBpHk/xMXR1a5kKuQPzU8vyr4597FLUVANXOXU52GNTBL0o+53gV/+9ssVi+O517T+253yMVibUUpmhajbLqL1gWhD5oPrB176eWtQU8p31FOw/0ErwHT6mKOxqIUDzbk9scIBEAM9A=,iv:oZ7EAkgejMaAdADTo/L2cBWYiilei7luoHizIzv2Bb0=,tag:Zblv4o8+X3sZ0/tVvD3bJA==,type:str]
+  version: 3.13.3

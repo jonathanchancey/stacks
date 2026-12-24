@@ -1,0 +1,22 @@
+project_name: "backlog"
+backlog_data_version: "v2.0.2"
+default_status: "ready"
+statuses: ["ready", "active", "waiting", "review", "done"]
+labels: []
+date_format: "yyyy-mm-dd"
+max_column_width: 20
+auto_open_browser: false
+default_port: 6420
+browser_hostname: "127.0.0.1"
+remote_operations: false
+auto_commit: false
+filesystem_only: true
+zero_padded_ids: 3
+bypass_git_hooks: false
+auto_assign_document_ids: true
+check_active_branches: false
+active_branch_days: 0
+task_prefix: "task"
+definition_of_done:
+  - "link or describe reproducible evidence and name what remains uncertain"
+  - "resolve open questions and objections or record who will follow up"

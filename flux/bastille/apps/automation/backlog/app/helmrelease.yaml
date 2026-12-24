@@ -1,0 +1,185 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: backlog
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 5.4.0
+  url: oci://ghcr.io/bjw-s-labs/helm/app-template
+  verify:
+    provider: cosign
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: backlog
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: backlog
+  values:
+    controllers:
+      main:
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          install:
+            image: &tools
+              repository: ghcr.io/astral-sh/uv
+              tag: python3.13-bookworm@sha256:47965cdc9d53a515f68f78241161c901e70051ce428f12e791bd7fe19f6a631a
+            command: [/bin/sh, -ec]
+            args:
+              - |
+                curl -fsSL --retry 3 --max-time 120 --proto '=https' \
+                  https://github.com/MrLesk/Backlog.md/releases/download/v2.0.6/backlog-bun-linux-x64 -o /runtime/backlog
+                echo '6f5dfb2d829fdb9cb29b1a81908b61689b635f56d976c831a4801e57e6a72be3  /runtime/backlog' | sha256sum -c -
+                chmod 0555 /runtime/backlog
+                mkdir -p /board/backlog
+                cp /config/config.yml /board/backlog/config.yml
+            securityContext: &restricted
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources: &small
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+          gateway:
+            dependsOn: install
+            restartPolicy: Always
+            image: *tools
+            command: [/bin/sh, -ec]
+            args:
+              - |
+                rm -f /board/.ready
+                install -m 0600 /key/identity /tmp/identity
+                exec python3 -B -u /config/gateway.py
+            env:
+              HOME: /tmp
+              GIT_SSH_COMMAND: >-
+                ssh -F /dev/null -i /tmp/identity -o IdentitiesOnly=yes -o BatchMode=yes
+                -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/config/known_hosts
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: [test, -f, /board/.ready]
+                  periodSeconds: 3
+                  failureThreshold: 40
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8080
+                  timeoutSeconds: 5
+                  periodSeconds: 10
+            securityContext: *restricted
+            resources: *small
+        containers:
+          app:
+            image:
+              repository: gcr.io/distroless/cc-debian12
+              tag: nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
+            workingDir: /board
+            command: [/runtime/backlog]
+            args: [browser, --host, "127.0.0.1", --port, "6420", --no-open, --non-interactive]
+            env:
+              HOME: /tmp
+            securityContext: *restricted
+            resources:
+              requests:
+                cpu: 25m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        controller: main
+        ports:
+          http:
+            port: 8080
+    route:
+      app:
+        hostnames: [backlog.chancey.dev]
+        parentRefs:
+          - name: edge
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
+            timeouts:
+              request: 0s
+              backendRequest: 0s
+    persistence:
+      board:
+        type: emptyDir
+        globalMounts:
+          - path: /board
+      runtime:
+        type: emptyDir
+        advancedMounts:
+          main:
+            install:
+              - path: /runtime
+            app:
+              - path: /runtime
+                readOnly: true
+      config:
+        type: configMap
+        name: backlog-web
+        advancedMounts:
+          main:
+            install:
+              - path: /config
+            gateway:
+              - path: /config
+      key:
+        type: secret
+        name: backlog-git
+        defaultMode: 0440
+        advancedMounts:
+          main:
+            gateway:
+              - path: /key
+                readOnly: true
+      git:
+        type: emptyDir
+        advancedMounts:
+          main:
+            gateway:
+              - path: /tmp
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          main:
+            app:
+              - path: /tmp
