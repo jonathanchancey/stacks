@@ -14,7 +14,7 @@ spec:
         operator: In
         values: [auth-system, automation]
   oauth2ClientNamespaceSelector: *identityNamespaces
-  image: docker.io/kanidm/server:1.12.2@sha256:74571f3688bfe6ad51b00740b7de3cb74f80f40db0ab00b7da80d676aa5ab36e
+  image: docker.io/kanidm/server:1.12.4@sha256:d3396a198aea55b079f771d0dcdb46550cd5fee4aaa250beaad0678dbb0eb011
   disableUpgradeChecks: false
   replicaGroups:
     - name: default
