@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/snapshot.storage.k8s.io/volumesnapshot_v1.json
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: victoriametrics-pre-upgrade-647
+  namespace: observability
+  labels:
+    stacks.chancey.dev/cleanup: required
+    stacks.chancey.dev/recovery: victoriametrics-647
+spec:
+  volumeSnapshotClassName: ceph-block
+  source:
+    persistentVolumeClaimName: server-volume-victoriametrics-0
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/persistentvolumeclaim_v1.json
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: victoriametrics-restore-647
+  namespace: observability
+  labels:
+    stacks.chancey.dev/cleanup: required
+    stacks.chancey.dev/recovery: victoriametrics-647
+spec:
+  storageClassName: ceph-block
+  accessModes: [ReadWriteOnce]
+  volumeMode: Filesystem
+  resources:
+    requests:
+      storage: 100Gi
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: victoriametrics-pre-upgrade-647
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: victoriametrics-restore-647
+  namespace: observability
+  labels:
+    stacks.chancey.dev/cleanup: required
+    stacks.chancey.dev/recovery: victoriametrics-647
+spec:
+  podSelector:
+    matchLabels:
+      stacks.chancey.dev/recovery: victoriametrics-647
+  policyTypes: [Ingress, Egress]
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/pod_v1.json
+apiVersion: v1
+kind: Pod
+metadata:
+  name: victoriametrics-restore-647
+  namespace: observability
+  labels:
+    stacks.chancey.dev/cleanup: required
+    stacks.chancey.dev/recovery: victoriametrics-647
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: vmsingle
+      image: victoriametrics/victoria-metrics:v1.157.0@sha256:322a7a92fdcc269280e9c38af94c83bc76827a31b792acbc60e44394e7f29c20
+      args:
+        - -httpListenAddr=127.0.0.1:8428
+        - -storageDataPath=/storage
+        - -retentionPeriod=90d
+        - -storage.minFreeDiskSpaceBytes=1GiB
+      readinessProbe:
+        exec:
+          command: [wget, -q, -O, /dev/null, http://127.0.0.1:8428/health]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 2Gi
+      volumeMounts:
+        - name: storage
+          mountPath: /storage
+  volumes:
+    - name: storage
+      persistentVolumeClaim:
+        claimName: victoriametrics-restore-647
