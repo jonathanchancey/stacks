@@ -8,6 +8,7 @@ resources:
   - ./pvc.yaml
   - ./rbac.yaml
   - ./networkpolicy.yaml
+  - ./artifact-route.yaml
 configMapGenerator:
   - name: albedo-web-config
     files:

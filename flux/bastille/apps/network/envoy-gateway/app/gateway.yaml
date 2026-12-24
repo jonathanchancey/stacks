@@ -6,6 +6,36 @@ metadata:
   name: envoy-proxy-edge
   namespace: network
 spec:
+  telemetry:
+    accessLog:
+      settings:
+        - matches:
+            - >-
+              !(request.host.matches('(?i)^albedo[.]chancey[.]dev(:[0-9]+)?$') &&
+                request.url_path.startsWith('/frame/'))
+          sinks:
+            - type: File
+              file:
+                path: /dev/stdout
+        - matches:
+            - >-
+              request.host.matches('(?i)^albedo[.]chancey[.]dev(:[0-9]+)?$') &&
+              request.url_path.startsWith('/frame/')
+          format:
+            type: JSON
+            json:
+              ':authority': '%REQ(:AUTHORITY)%'
+              'x-envoy-origin-path': /frame/[redacted]
+              method: '%REQ(:METHOD)%'
+              route_name: '%ROUTE_NAME%'
+              response_code: '%RESPONSE_CODE%'
+              response_code_details: '%RESPONSE_CODE_DETAILS%'
+              duration: '%DURATION%'
+              start_time: '%START_TIME%'
+          sinks:
+            - type: File
+              file:
+                path: /dev/stdout
   provider:
     type: Kubernetes
     kubernetes:
