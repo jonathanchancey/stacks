@@ -185,6 +185,10 @@ spec:
             backendRefs:
               - identifier: app
                 port: frames
+            # albedo holds latest-version polls for up to 25 seconds.
+            timeouts:
+              request: 60s
+              backendRequest: 60s
     persistence:
       secrets:
         type: secret
