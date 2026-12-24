@@ -5,13 +5,16 @@ after tofu apply task to:
 - fetch talosconfig output and merge kubeconfig
 - apply crds, ns, and secrets
 
+set `SOPS_AGE_KEY_FILE` to a private file with one [required flux identity](sops.md)
+per line. include the legacy identity while the checkout still needs it.
+
 ```bash
 kubectl apply -f namespace.yaml
 kubectl create namespace cert-manager --dry-run=client -o yaml | kubectl apply -f -
 for namespace in cert-manager flux-system; do
   kubectl kustomize ../components/public-ca | kubectl apply --namespace "$namespace" -f -
 done
-kubectl create secret generic sops-age --namespace flux-system --from-literal=age.agekey=(keepassxc-cli show $VAULT_DIR/Passwords.kdbx stacks-age-key -a Password)
+kubectl create secret generic sops-age --namespace flux-system --from-file=age.agekey="${SOPS_AGE_KEY_FILE:?set the flux identity file}"
 kubectl create secret generic github-token-auth-ro \
         --namespace flux-system \
         --from-literal=username=jonathanchancey \
