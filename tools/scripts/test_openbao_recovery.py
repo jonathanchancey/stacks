@@ -131,6 +131,7 @@ class RecoveryTest(unittest.TestCase):
             "extract", "--kit", self.kit, "--identity", "-", "--output", output,
         ).stderr)
         with (
+            patch("openbao_recovery.on_tmpfs", return_value=True),
             patch("sys.stdin.isatty", return_value=True),
             patch("getpass.getpass", return_value=key.decode()) as prompt,
             contextlib.redirect_stdout(io.StringIO()) as stdout,
@@ -154,7 +155,9 @@ class RecoveryTest(unittest.TestCase):
             return self.run_cli("extract", "--kit", self.kit, "--identity", self.paper, "--output", output)
 
         output.write_text("keep")
-        self.assertIn("output already exists", run_extract().stderr)
+        with patch("openbao_recovery.on_tmpfs", return_value=True):
+            with self.assertRaisesRegex(RecoveryError, "output already exists"):
+                extract(Namespace(kit=self.kit, identity=self.paper, output=output))
         self.assertEqual(output.read_text(), "keep")
         output.unlink()
         self.private.chmod(0o755)
@@ -209,6 +212,33 @@ class RecoveryTest(unittest.TestCase):
 
 
 class RecoveryPolicyTest(unittest.TestCase):
+    def test_plaintext_requires_matching_tmpfs_mount(self):
+        fdinfo = b"pos: 0\nmnt_id:\t14\n"
+        tmpfs = b"14 12 0:21 / /dev/shm rw - tmpfs shm rw\n"
+        for info, mounts in (
+            (fdinfo, tmpfs.replace(b"- tmpfs", b"- ext4")),
+            (fdinfo, tmpfs.replace(b"14 ", b"114 ")),
+            (b"", tmpfs),
+            (fdinfo + fdinfo, tmpfs),
+            (fdinfo, tmpfs + tmpfs),
+            (fdinfo, b"14 malformed"),
+            (OSError(), tmpfs),
+        ):
+            with self.subTest(info=info, mounts=mounts), tempfile.TemporaryDirectory() as folder:
+                with patch("sys.platform", "linux"), patch.object(
+                    Path, "read_bytes", side_effect=[info, mounts]
+                ), patch("os.urandom", side_effect=AssertionError("started output")):
+                    with self.assertRaisesRegex(RecoveryError, "linux tmpfs"):
+                        write_new(Path(folder) / "kit", b"fixture", private=True)
+                self.assertEqual(list(Path(folder).iterdir()), [])
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "kit"
+            with patch("sys.platform", "linux"), patch.object(
+                Path, "read_bytes", side_effect=[fdinfo, tmpfs]
+            ):
+                write_new(output, b"fixture", private=True)
+            self.assertEqual(output.read_bytes(), b"fixture")
+
     def test_prompt_child_environment_omits_protocol_tracing(self):
         with patch.dict(os.environ, AGEDEBUG="plugin"), patch("sys.stderr.isatty", return_value=True):
             output = run_tool(

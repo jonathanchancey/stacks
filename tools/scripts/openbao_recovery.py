@@ -141,6 +141,24 @@ def recipient_arguments(path):
     return arguments
 
 
+def on_tmpfs(directory):
+    if sys.platform != "linux":
+        return False
+    try:
+        fdinfo = Path(f"/proc/self/fdinfo/{directory}").read_bytes()
+        ids = re.findall(rb"^mnt_id:[ \t]*([0-9]+)$", fdinfo, re.M)
+        if len(ids) != 1:
+            return False
+        mounts = Path("/proc/self/mountinfo").read_bytes().splitlines()
+    except OSError:
+        return False
+    matches = [line for line in mounts if line.partition(b" ")[0] == ids[0]]
+    if len(matches) != 1:
+        return False
+    fields = matches[0].partition(b" - ")[2].split()
+    return len(fields) == 3 and fields[0] == b"tmpfs"
+
+
 def write_new(path, data, *, private=False):
     try:
         directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
@@ -151,6 +169,8 @@ def write_new(path, data, *, private=False):
         info = os.fstat(directory)
         if private and (info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700):
             raise RecoveryError("extract into a directory you own with mode 0700")
+        if private and not on_tmpfs(directory):
+            raise RecoveryError("extract requires a verified linux tmpfs directory")
         temporary_name = ".openbao-" + os.urandom(16).hex()
         fd = os.open(temporary_name, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=directory)
         temporary = temporary_name
@@ -248,7 +268,7 @@ def main():
     extract_parser = commands.add_parser("extract", help="write the verified kit as plaintext")
     extract_parser.add_argument(
         "--output", type=Path, required=True,
-        help="new plaintext file in your mode 0700 directory on a memory filesystem",
+        help="new plaintext file in your mode 0700 directory on linux tmpfs",
     )
     for command in (verify_parser, extract_parser):
         command.add_argument("--kit", type=Path, required=True)

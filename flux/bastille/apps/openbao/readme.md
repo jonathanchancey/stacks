@@ -112,10 +112,11 @@ keep the production service selector and raft claim out of the drill.
 after storage loss, pause scheduled copies and select a complete snapshot from
 before the loss. a new, empty store can pass health checks and publish snapshots.
 
-on a trusted rescue machine with swap disabled, use a private directory on a
-memory filesystem. for example, on linux with `/dev/shm` mounted as tmpfs,
-run the following beside the script and the kit. enter the paper key at the
-hidden prompt. for a yubikey, replace `-` with the path to its identity stub.
+`pack` and `verify` work on macos and linux. plaintext extraction requires
+linux with procfs and a tmpfs directory you own with mode `0700`. disable
+swap on the rescue machine before extraction. with `/dev/shm` mounted as
+tmpfs, run these commands beside the script and the kit. enter the paper key
+at the hidden prompt. for a yubikey, replace `-` with its identity stub path.
 
 ```sh
 umask 077
