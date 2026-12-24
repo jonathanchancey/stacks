@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  pack:
+    desc: encrypt an offline openbao recovery kit
+    dir: "{{.ROOT_DIR}}"
+    cmd: python3 tools/scripts/openbao_recovery.py pack {{.CLI_ARGS}}
+
+  verify:
+    desc: verify an offline openbao recovery kit
+    dir: "{{.ROOT_DIR}}"
+    cmd: python3 tools/scripts/openbao_recovery.py verify {{.CLI_ARGS}}
