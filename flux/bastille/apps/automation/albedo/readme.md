@@ -1,6 +1,6 @@
 # albedo
 
-the browser route uses envoy oidc with the kaniop-managed client in
+the ui and api use envoy oidc with the kaniop-managed client in
 [`identity/oauth.yaml`](identity/oauth.yaml). only members of `albedo-users` receive the
 required scopes. edit the membership with
 `sops identity/group.sops.yaml` from this directory; keep usernames encrypted.
@@ -10,8 +10,14 @@ the app waits for the group and client to be ready before publishing its route.
 the web proxy in [`app/resources`](app/resources) forwards to albedo's loopback
 listener, keeping its browser key inside the pod. it checks the public origin
 before forwarding api requests and leaves artifact sandbox headers intact.
-only the edge gateway can reach its service. this grants access to the shared
-albedo instance; it does not create separate user workspaces.
+only the edge gateway can reach its service. members share one workspace.
+
+keep preview urls private. anyone who can reach `/frame/` with the key in
+the url can read that artifact, save its state and report errors without
+signing in. the [frame listener](app/resources/nginx.conf) blocks chat posts
+and forwards no cookies. if the route changes, update the
+[edge access log filter](../../network/envoy-gateway/app/gateway.yaml)
+to keep keys out of logs.
 
 after rotating albedo's browser link, restart the deployment so the proxy loads
 the new key. keep the home volume private and preserve it during recovery.

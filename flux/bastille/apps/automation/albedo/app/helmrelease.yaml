@@ -156,10 +156,14 @@ spec:
         ports:
           http:
             port: 8080
+          frames:
+            port: 8081
     route:
       app:
-        hostnames: [albedo.chancey.dev]
-        parentRefs:
+        # keep the oidc policy bound when the chart renders multiple routes.
+        forceRename: albedo
+        hostnames: &hostnames [albedo.chancey.dev]
+        parentRefs: &gateway
           - name: edge
             namespace: network
             sectionName: https
@@ -170,6 +174,21 @@ spec:
             timeouts:
               request: 0s
               backendRequest: 0s
+      frames:
+        annotations:
+          gatus.home-operations.com/enabled: "false"
+        hostnames: *hostnames
+        parentRefs: *gateway
+        rules:
+          - matches:
+              - path: { type: PathPrefix, value: /frame }
+            backendRefs:
+              - identifier: app
+                port: frames
+            # albedo holds latest-version polls for up to 25 seconds.
+            timeouts:
+              request: 60s
+              backendRequest: 60s
     persistence:
       secrets:
         type: secret
