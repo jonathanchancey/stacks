@@ -27,8 +27,8 @@ def public_key(*options):
 
 def policy(recipient):
     rules = []
-    for kind, suffix in (("yaml", r"\.sops\.ya?ml$"), ("binary", r"\.sops\.conf$")):
-        rules.append({"input_type": kind, "key_groups": [{"age": [recipient]}],
+    for suffix in (r"\.sops\.ya?ml$", r"\.sops\.conf$"):
+        rules.append({"key_groups": [{"age": [recipient]}],
                       "path_regex": r"^flux/bastille/(apps|components)/.+" + suffix})
     rules[0]["encrypted_regex"] = PROTECTED
     return {"creation_rules": rules}
@@ -144,16 +144,13 @@ class PolicyTest(unittest.TestCase):
         for field, value in (("input_type", "yaml"), ("mac-only-encrypted", True)):
             with self.subTest(field=field):
                 rules = policy(self.pq)
-                for rule in rules["creation_rules"]:
-                    rule.pop("input_type", None)
                 rules["creation_rules"][0][field] = value
                 self.write(CONFIG, rules)
                 self.assert_policy(False)
 
-    def test_rules_work_without_ignored_fields(self):
+    def test_rule_format_follows_path_regex(self):
         rules = policy(self.pq)
-        for rule in rules["creation_rules"]:
-            rule.pop("input_type", None)
+        rules["creation_rules"].reverse()
         self.write(CONFIG, rules)
         self.assert_policy(True)
 

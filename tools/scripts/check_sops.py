@@ -6,13 +6,14 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import PurePosixPath
 
 CONFIG = ".sops.yaml"
 PROTECTED = "^(username|password|user|pass|secret|token|ca|data|stringData|members)$"
 PATTERNS = {
-    "yaml": r"^flux/bastille/(apps|components)/.+\.sops\.ya?ml$",
-    "binary": r"^flux/bastille/(apps|components)/.+\.sops\.conf$",
+    r"^flux/bastille/(apps|components)/.+\.sops\.ya?ml$": "yaml",
+    r"^flux/bastille/(apps|components)/.+\.sops\.conf$": "binary",
 }
 SUFFIXES = {".sops.yaml": "yaml", ".sops.yml": "yaml", ".sops.conf": "binary"}
 ZERO = "0" * 40
@@ -20,10 +21,11 @@ METADATA = {
     "age", "lastmodified", "mac", "version", "mac_only_encrypted",
     "encrypted_regex",
 }
-RULE_FIELDS = {
-    "path_regex", "input_type", "key_groups", "mac-only-encrypted",
-    "encrypted_regex",
-}
+RULE_FIELDS = {"path_regex", "key_groups", "encrypted_regex"}
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 
 
 class Invalid(ValueError):
@@ -57,6 +59,16 @@ def documents(blob):
         raise Invalid("invalid document") from None
 
 
+def binary_document(blob):
+    try:
+        doc = json.loads(blob.decode(), object_pairs_hook=unique_keys)
+    except (json.JSONDecodeError, UnicodeError, RecursionError):
+        raise Invalid("invalid binary sops json") from None
+    require(isinstance(doc, dict) and doc.keys() == {"data", "sops"} and isinstance(doc["data"], str),
+            "expected a binary sops object with scalar data")
+    return doc
+
+
 def creation_rules(blob):
     docs = documents(blob)
     require(len(docs) == 1 and isinstance(docs[0], dict), "expected one configuration document")
@@ -72,12 +84,13 @@ def creation_rules(blob):
         keys = groups[0]["age"]
         require(isinstance(keys, list) and len(keys) == 1 and isinstance(keys[0], str)
                 and keys[0].startswith("age1pq1"), "expected a native post-quantum recipient")
-        kind = rule.get("input_type")
-        require(kind in ("yaml", "binary") and kind not in result, "expected yaml and binary rules")
-        require(rule.get("path_regex") == PATTERNS[kind], "unsupported reader scope")
+        pattern = rule.get("path_regex")
+        require(isinstance(pattern, str) and pattern in PATTERNS, "unsupported reader scope")
+        kind = PATTERNS[pattern]
+        require(kind not in result, "expected yaml and binary rules")
         if kind == "yaml":
             require(rule.get("encrypted_regex") == PROTECTED, "unexpected protected fields")
-        result[kind] = re.compile(PATTERNS[kind])
+        result[kind] = re.compile(pattern)
         recipients.add(keys[0])
     require(len(recipients) == 1, "yaml and binary rules must share the flux recipient")
     recipient = recipients.pop()
@@ -104,6 +117,12 @@ def check_metadata(document, recipient):
             "missing sops metadata or unsupported key provider")
     require(isinstance(metadata.get("version"), str) and isinstance(metadata.get("mac"), str)
             and metadata["mac"].startswith("ENC["), "invalid sops metadata")
+    timestamp = metadata.get("lastmodified")
+    require(isinstance(timestamp, str) and RFC3339.fullmatch(timestamp), "invalid sops lastmodified")
+    try:
+        datetime.fromisoformat(timestamp)
+    except ValueError:
+        raise Invalid("invalid sops lastmodified") from None
     require(check_values({k: v for k, v in document.items() if k != "sops"}),
             "missing protected values")
     keys = metadata.get("age")
@@ -158,7 +177,8 @@ def check(base, head):
                 continue
             require(not updating_rules, "review creation rules separately from encrypted values")
             require(rules[kind].fullmatch(path), "unsupported reader scope")
-            docs = documents(run("git", "cat-file", "blob", f"{head}:{path}"))
+            blob = run("git", "cat-file", "blob", f"{head}:{path}")
+            docs = [binary_document(blob)] if kind == "binary" else documents(blob)
             require(docs, "expected an encrypted document")
             for doc in docs:
                 check_metadata(doc, recipient)
