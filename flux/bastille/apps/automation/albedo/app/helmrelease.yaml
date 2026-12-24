@@ -38,7 +38,7 @@ spec:
           app:
             image: &albedoImage
               repository: ghcr.io/jonathanchancey/albedo
-              tag: 20261205.41.1@sha256:fbb00e46b952ab3af267954ce3d9ab7b1b0064826a84f323559f0f4fb333055b
+              tag: 20261223.61.1@sha256:a52810e697a9551e1ff1977ab154ef1ededc772f4f88ac703cc4861db6720172
             env:
               TZ: America/Los_Angeles
               ALBEDO_KERNEL_BUDGET_MB: "512"
