@@ -26,6 +26,8 @@ for polling and retry behavior.
 for each resident, store `github_app_id`, `github_client_id`, and
 `github_private_key` (multiline pem) together in openbao at
 `kv/automation/albedo/ivy` or `kv/automation/albedo/sedge`.
+use non-empty strings for all three fields. in json, quote the numeric
+`github_app_id` so sedge’s template can read it as a string.
 
 on an initialized store, [sign in as an operator](../../openbao/readme.md) and
 apply the matching `albedo-ivy-policy` and `albedo-ivy-role` or
