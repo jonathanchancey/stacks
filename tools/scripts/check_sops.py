@@ -117,6 +117,8 @@ def check_metadata(document, recipient):
             "missing sops metadata or unsupported key provider")
     require(isinstance(metadata.get("version"), str) and isinstance(metadata.get("mac"), str)
             and metadata["mac"].startswith("ENC["), "invalid sops metadata")
+    require(isinstance(metadata.get("mac_only_encrypted", False), bool)
+            and isinstance(metadata.get("encrypted_regex", ""), str), "invalid sops encryption options")
     timestamp = metadata.get("lastmodified")
     require(isinstance(timestamp, str) and RFC3339.fullmatch(timestamp), "invalid sops lastmodified")
     try:
