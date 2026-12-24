@@ -188,6 +188,15 @@ spec:
             app:
               - path: /var/run/secrets/albedo-ivy
                 readOnly: true
+      sedge:
+        type: secret
+        name: albedo-sedge
+        defaultMode: 0440
+        advancedMounts:
+          main:
+            app:
+              - path: /var/run/secrets/albedo-sedge
+                readOnly: true
       public-ca:
         type: configMap
         name: public-ca-bundle-20261020

@@ -21,15 +21,25 @@ volume. restore the whole directory to preserve delivery state. check the
 container logs for errors and `~/alert-watch/readme.md` in the app container
 for polling and retry behavior.
 
-## ivy github app
+## github apps
 
-store `github_app_id`, `github_client_id` and `github_private_key` (multiline pem)
-at `kv/automation/albedo/ivy` in openbao. on an initialized store, [sign in as
-an operator](../../openbao/readme.md) and apply the `albedo-ivy-policy` and
-`albedo-ivy-role` requests from [server.hcl](../../openbao/server/app/server.hcl).
-the [store](ivy/secretstore.yaml) needs mount metadata to verify the kv version.
+for each resident, store `github_app_id`, `github_client_id`, and
+`github_private_key` (multiline pem) together in openbao at
+`kv/automation/albedo/ivy` or `kv/automation/albedo/sedge`.
+use non-empty strings for all three fields. in json, quote the numeric
+`github_app_id` so sedge’s template can read it as a string.
 
-flux waits for the [external secret](ivy/github-app.yaml) to sync before
-updating albedo. check `kubectl -n automation describe externalsecret albedo-ivy`
-if it stalls. only the `app` container mounts the files at
-`/var/run/secrets/albedo-ivy`. all residents sharing that container can read them.
+on an initialized store, [sign in as an operator](../../openbao/readme.md) and
+apply the matching `albedo-ivy-policy` and `albedo-ivy-role` or
+`albedo-sedge-policy` and `albedo-sedge-role` requests in
+[server.hcl](../../openbao/server/app/server.hcl). each secret store reads mount
+metadata to verify the kv version.
+
+flux waits for the [ivy](ivy/github-app.yaml) and [sedge](sedge/github-app.yaml)
+external secrets to sync before updating albedo. if one stalls, run
+`kubectl -n automation describe externalsecret` with its name, `albedo-ivy` or
+`albedo-sedge`.
+
+the `app` container mounts the files at `/var/run/secrets/albedo-ivy` and
+`/var/run/secrets/albedo-sedge`. all residents sharing that container can read
+both sets of files.
