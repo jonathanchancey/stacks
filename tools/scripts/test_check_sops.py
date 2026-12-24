@@ -140,6 +140,13 @@ class PolicyTest(unittest.TestCase):
                 self.write(BINARY, malformed)
                 self.assert_policy(False)
 
+    def test_rejects_invalid_optional_metadata(self):
+        for change in ({"mac_only_encrypted": float("nan")}, {"mac_only_encrypted": []},
+                       {"encrypted_regex": float("inf")}, {"encrypted_regex": []}):
+            with self.subTest(change=change):
+                self.write(BINARY, dict(self.binary, sops=dict(self.binary["sops"], **change)))
+                self.assert_policy(False)
+
     def test_ignored_rule_fields_are_refused(self):
         for field, value in (("input_type", "yaml"), ("mac-only-encrypted", True)):
             with self.subTest(field=field):
