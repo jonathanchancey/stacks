@@ -1,4 +1,6 @@
 import base64
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -7,11 +9,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from argparse import Namespace
 from pathlib import Path
+from unittest.mock import patch
 
-from openbao_recovery import RecoveryError, recipient_arguments, write_kit
+from openbao_recovery import RecoveryError, extract, recipient_arguments, run_tool, write_new
 
 SCRIPT = Path(__file__).with_name("openbao_recovery.py").resolve()
+TAGGED = SCRIPT.parent / "fixtures/openbao-test-recipient.txt"
 SEAL = base64.b64encode(bytes(range(32))).decode()
 RECOVERY = "cafe" * 16
 PASSWORD = "disposable kopia password"
@@ -27,7 +32,7 @@ class RecoveryTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.private = self.root / "offline"
-        self.private.mkdir()
+        self.private.mkdir(mode=0o700)
         self.kit = self.root / "recovery.age"
         self.recipients = self.root / "recipients.txt"
         self.sops_config = self.root / "sops-config.yaml"
@@ -40,7 +45,7 @@ class RecoveryTest(unittest.TestCase):
         self.source_recipient = self.generate_key(Path(self.env["SOPS_AGE_KEY_FILE"]))
         self.paper = self.root / "paper.key"
         self.paper_recipient = self.generate_key(self.paper)
-        self.recipients.write_text(f"# paper\n\n{self.paper_recipient}\n")
+        self.recipients.write_text(f"# paper\n\n{self.paper_recipient}\n{TAGGED.read_text()}")
 
         self.server = self.root / "flux/bastille/apps/openbao/server/app"
         self.seal = self.server / "seal.sops.yaml"
@@ -84,7 +89,7 @@ class RecoveryTest(unittest.TestCase):
     def pack(self):
         return self.run_cli(
             "pack", "--recipients", self.recipients, "--output", self.kit,
-            "--private-dir", self.private, "--stage",
+            "--private-dir", self.private,
         )
 
     def verify(self, identity=None, *args):
@@ -117,6 +122,52 @@ class RecoveryTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("verified offline", result.stdout)
 
+    def test_extract_from_paper_prompt(self):
+        self.assertEqual(self.pack().returncode, 0)
+        output = self.private / "kit.json"
+        key = next(line for line in self.paper.read_bytes().splitlines() if line.startswith(b"AGE-"))
+        args = Namespace(kit=self.kit, identity=Path("-"), output=output)
+        self.assertIn("requires a terminal", self.run_cli(
+            "extract", "--kit", self.kit, "--identity", "-", "--output", output,
+        ).stderr)
+        with (
+            patch("sys.stdin.isatty", return_value=True),
+            patch("getpass.getpass", return_value=key.decode()) as prompt,
+            contextlib.redirect_stdout(io.StringIO()) as stdout,
+            contextlib.redirect_stderr(io.StringIO()) as stderr,
+        ):
+            extract(args)
+        prompt.assert_called_once_with("paper key (hidden): ")
+        self.assertEqual(stdout.getvalue().strip(), "recovery kit extracted")
+        self.assertEqual(stderr.getvalue(), "")
+        self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
+        self.assertEqual(json.loads(output.read_bytes()), {
+            "version": 1, "seal_key_id": "fixture-1", "seal_key_b64": SEAL,
+            "kopia_password": PASSWORD, "recovery_key": RECOVERY,
+        })
+
+    def test_extract_failure_keeps_destination_untouched(self):
+        self.assertEqual(self.pack().returncode, 0)
+        output = self.private / "result"
+
+        def run_extract():
+            return self.run_cli("extract", "--kit", self.kit, "--identity", self.paper, "--output", output)
+
+        output.write_text("keep")
+        self.assertIn("output already exists", run_extract().stderr)
+        self.assertEqual(output.read_text(), "keep")
+        output.unlink()
+        self.private.chmod(0o755)
+        self.assertIn("mode 0700", run_extract().stderr)
+        self.assertFalse(output.exists())
+        self.private.chmod(0o700)
+        self.kit.write_bytes(self.kit.read_bytes()[:-1])
+        self.assertIn("authenticate", run_extract().stderr)
+        self.assertFalse(output.exists())
+        self.kit.write_bytes(self.tool(["age", "-r", self.paper_recipient], b'{"version":1}'))
+        self.assertIn("invalid recovery kit payload", run_extract().stderr)
+        self.assertFalse(output.exists())
+
     def test_refuses_overwrite_and_handles_bad_ciphertext(self):
         self.assertEqual(self.pack().returncode, 0)
         original = self.kit.read_bytes()
@@ -146,6 +197,9 @@ class RecoveryTest(unittest.TestCase):
         self.assertFalse(self.kit.exists())
 
     def test_rejects_classic_recipient_and_malformed_kit(self):
+        self.recipients.write_text(self.paper_recipient)
+        self.assertIn("expected one", self.pack().stderr)
+        self.assertFalse(self.kit.exists())
         classic = self.generate_key(self.root / "classic.key", pq=False)
         self.recipients.write_text(f"{classic}\n")
         self.assertIn("recipients must use", self.pack().stderr)
@@ -155,19 +209,38 @@ class RecoveryTest(unittest.TestCase):
 
 
 class RecoveryPolicyTest(unittest.TestCase):
+    def test_prompt_child_environment_omits_protocol_tracing(self):
+        with patch.dict(os.environ, AGEDEBUG="plugin"), patch("sys.stderr.isatty", return_value=True):
+            output = run_tool(
+                [sys.executable, "-c", "import os; print('AGEDEBUG' in os.environ)"],
+                "child failed", prompt=True,
+            )
+        self.assertEqual(output.strip(), b"False")
+
+    def test_directory_sync_failure_reports_output_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "result"
+            sync = os.fsync
+
+            def fail_on_directory(fd):
+                if stat.S_ISDIR(os.fstat(fd).st_mode):
+                    self.assertEqual(list(path.parent.iterdir()), [path])
+                    raise OSError("sync failed")
+                sync(fd)
+
+            with patch("os.fsync", side_effect=fail_on_directory):
+                with self.assertRaisesRegex(RecoveryError, "output created but directory sync failed"):
+                    write_new(path, b"candidate")
+            self.assertEqual(path.read_bytes(), b"candidate")
+
     def test_recipient_policy(self):
         with tempfile.TemporaryDirectory(prefix="openbao-recovery-test-") as root:
             path = Path(root) / "recipients.txt"
             paper = "age1pq1q"
             tagged = "age1tagpq1q"
-            for single in (paper, tagged):
-                path.write_text(single)
-                self.assertEqual(recipient_arguments(path, True), ["-r", single])
             path.write_text(f"{paper}\n{tagged}\nage1tagpq1p\n")
-            with self.assertRaises(RecoveryError):
-                recipient_arguments(path, True)
             self.assertEqual(
-                recipient_arguments(path, False), ["-r", paper, "-r", tagged, "-r", "age1tagpq1p"]
+                recipient_arguments(path), ["-r", paper, "-r", tagged, "-r", "age1tagpq1p"]
             )
             for lines in (
                 [paper], [tagged], [paper, paper, tagged], [paper, tagged, tagged],
@@ -176,14 +249,14 @@ class RecoveryPolicyTest(unittest.TestCase):
                 with self.subTest(lines=lines):
                     path.write_text("\n".join(lines))
                     with self.assertRaises(RecoveryError):
-                        recipient_arguments(path, False)
+                        recipient_arguments(path)
 
     def test_publish_does_not_replace_existing_file(self):
         with tempfile.TemporaryDirectory(prefix="openbao-recovery-test-") as root:
             path = Path(root) / "recovery.age"
             path.write_bytes(b"existing")
             with self.assertRaisesRegex(RecoveryError, "output already exists"):
-                write_kit(path, b"candidate")
+                write_new(path, b"candidate")
             self.assertEqual(path.read_bytes(), b"existing")
             self.assertEqual(list(Path(root).iterdir()), [path])
 

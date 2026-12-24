@@ -5,9 +5,9 @@ import getpass
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
-import tempfile
 import warnings
 from pathlib import Path
 
@@ -23,6 +23,7 @@ def run_tool(command, failure, payload=None, *, prompt=False):
     try:
         result = subprocess.run(
             command,
+            env={k: v for k, v in os.environ.items() if k != "AGEDEBUG"},
             input=payload,
             stdin=subprocess.DEVNULL if payload is None else None,
             stdout=subprocess.PIPE,
@@ -118,7 +119,7 @@ def current_payload(private_dir):
     return payload
 
 
-def recipient_arguments(path, stage):
+def recipient_arguments(path):
     try:
         lines = path.read_text(encoding="ascii").splitlines()
     except (OSError, ValueError):
@@ -131,10 +132,7 @@ def recipient_arguments(path, stage):
         raise RecoveryError("recipients must be distinct")
     native = sum(match.group(1) == "pq" for match in formats)
     tagged = len(formats) - native
-    if stage:
-        if len(recipients) != 1:
-            raise RecoveryError("staging requires exactly one recipient")
-    elif native != 1 or tagged not in (1, 2):
+    if native != 1 or tagged not in (1, 2):
         raise RecoveryError("expected one age1pq1 and one or two age1tagpq1 recipients")
 
     arguments = []
@@ -143,27 +141,49 @@ def recipient_arguments(path, stage):
     return arguments
 
 
-def write_kit(path, ciphertext):
+def write_new(path, data, *, private=False):
+    try:
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        raise RecoveryError("could not open output directory") from None
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as output:
-            temporary = Path(output.name)
+        info = os.fstat(directory)
+        if private and (info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700):
+            raise RecoveryError("extract into a directory you own with mode 0700")
+        temporary_name = ".openbao-" + os.urandom(16).hex()
+        fd = os.open(temporary_name, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=directory)
+        temporary = temporary_name
+        with os.fdopen(fd, "wb") as output:
             os.fchmod(output.fileno(), 0o600)
-            output.write(ciphertext)
+            output.write(data)
             output.flush()
             os.fsync(output.fileno())
-        os.link(temporary, path)
+        os.link(temporary, path.name, src_dir_fd=directory, dst_dir_fd=directory)
+        os.unlink(temporary, dir_fd=directory)
+        temporary = None
+        try:
+            os.fsync(directory)
+        except OSError:
+            raise RecoveryError(
+                "output created but directory sync failed. check the output before retrying"
+            ) from None
     except FileExistsError:
         raise RecoveryError("output already exists") from None
     except OSError:
-        raise RecoveryError("could not write recovery kit") from None
+        raise RecoveryError("could not write output. check the directory and available space") from None
     finally:
-        if temporary is not None:
-            temporary.unlink()
+        try:
+            if temporary is not None:
+                os.unlink(temporary, dir_fd=directory)
+        except OSError:
+            raise RecoveryError(f"could not remove temporary file {temporary} in the output directory") from None
+        finally:
+            os.close(directory)
 
 
 def pack(args):
-    recipients = recipient_arguments(args.recipients, args.stage)
+    recipients = recipient_arguments(args.recipients)
     if os.path.lexists(args.output):
         raise RecoveryError("output already exists")
     ciphertext = run_tool(
@@ -171,13 +191,13 @@ def pack(args):
         "age could not encrypt the recovery kit",
         current_payload(args.private_dir),
     )
-    write_kit(args.output, ciphertext)
-    print("single-recipient staging kit written" if args.stage else "recovery kit written")
+    write_new(args.output, ciphertext)
+    print("recovery kit written")
 
 
-def verify(args):
+def decrypt_kit(path, identity_path):
     try:
-        if args.identity == Path("-"):
+        if identity_path == Path("-"):
             if not sys.stdin.isatty():
                 raise RecoveryError("paper key entry requires a terminal")
             with warnings.catch_warnings():
@@ -185,7 +205,7 @@ def verify(args):
                 paper = getpass.getpass("paper key (hidden): ").replace(" ", "").upper()
             identity = paper.encode("ascii") + b"\n"
         else:
-            identity = args.identity.read_bytes()
+            identity = identity_path.read_bytes()
     except (OSError, EOFError, UnicodeError, getpass.GetPassWarning):
         raise RecoveryError("could not read identity privately") from None
     entries = [line for line in identity.splitlines() if line and not line.startswith(b"#")]
@@ -194,12 +214,22 @@ def verify(args):
     ):
         raise RecoveryError("expected one native pq or yubikey identity in the identity file")
     payload = run_tool(
-        ["age", "--decrypt", "-i", "-", str(args.kit.absolute())],
+        ["age", "--decrypt", "-i", "-", str(path.absolute())],
         "age could not decrypt and authenticate the recovery kit",
         identity,
         prompt=entries[0].startswith(b"AGE-PLUGIN-YUBIKEY-1"),
     )
-    kit = validate_kit(payload)
+    return validate_kit(payload)
+
+
+def extract(args):
+    kit = decrypt_kit(args.kit, args.identity)
+    write_new(args.output, json.dumps(kit).encode("utf-8"), private=True)
+    print("recovery kit extracted")
+
+
+def verify(args):
+    kit = decrypt_kit(args.kit, args.identity)
     if args.compare:
         if kit != validate_kit(current_payload(args.private_dir)):
             raise RecoveryError("recovery kit does not match current inputs")
@@ -209,29 +239,29 @@ def verify(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="pack or verify an offline openbao recovery kit")
+    parser = argparse.ArgumentParser(description="manage an offline openbao recovery kit")
     commands = parser.add_subparsers(dest="command", required=True)
     pack_parser = commands.add_parser("pack")
     pack_parser.add_argument("--recipients", type=Path, required=True)
     pack_parser.add_argument("--output", type=Path, required=True)
-    pack_parser.add_argument(
-        "--stage", action="store_true", help="stage a kit for one recipient"
-    )
     verify_parser = commands.add_parser("verify")
-    verify_parser.add_argument("--kit", type=Path, required=True)
-    verify_parser.add_argument(
-        "--identity", type=Path, required=True, help="identity file or - for hidden paper key entry"
+    extract_parser = commands.add_parser("extract", help="write the verified kit as plaintext")
+    extract_parser.add_argument(
+        "--output", type=Path, required=True,
+        help="new plaintext file in your mode 0700 directory on a memory filesystem",
     )
+    for command in (verify_parser, extract_parser):
+        command.add_argument("--kit", type=Path, required=True)
+        command.add_argument(
+            "--identity", type=Path, required=True, help="identity file or - for hidden paper key entry"
+        )
     verify_parser.add_argument("--compare", action="store_true")
     for command in (pack_parser, verify_parser):
         command.add_argument("--private-dir", type=Path)
 
     args = parser.parse_args()
     try:
-        if args.command == "pack":
-            pack(args)
-        else:
-            verify(args)
+        {"pack": pack, "verify": verify, "extract": extract}[args.command](args)
     except RecoveryError as error:
         parser.exit(1, f"error: {error}\n")
     except KeyboardInterrupt:

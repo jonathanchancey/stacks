@@ -25,15 +25,21 @@ pod exec, secret access and operator token issuance in this namespace for
 trusted administrators and controllers. consumers authenticate remotely from
 their own namespaces.
 
-on first commissioning, create recovery shares at `sys/rotate/recovery/init`
-and escrow them encrypted outside the cluster before taking the baseline backup.
+this kit supports one recovery share. on a new store with no recovery shares,
+[initialize recovery](https://openbao.org/docs/api/system/rotate/init/) at
+`sys/rotate/recovery/init` with `secret_shares=1` and `secret_threshold=1`.
+escrow the 64 hex characters from `data.keys[0]` in the encrypted input below.
+`keys_base64` uses a different encoding. verify the kit before taking the
+baseline backup. if the store already requires a quorum, keep its separate
+recovery procedure and threshold.
 
 ## offline recovery kit
 
 the [kit](../../../../tools/scripts/openbao_recovery.py) holds the static seal
 and its id, the kopia password and the recovery share. keep the paper key
-separate. keep access to backup storage and kubernetes bootstrap independent
-of openbao and kanidm. recovery also needs the matching raft archive.
+separate. retain the matching raft archive, backup storage access, repository
+settings (`KOPIA_FS_PATH` and `KOPIA_REPOSITORY`) and kubernetes bootstrap
+material outside openbao and kanidm.
 
 1. on an offline machine, generate a native post-quantum identity with
    `age-keygen -pq`. record the private line on paper and check the transcription.
@@ -69,10 +75,9 @@ prove recovery separately by restoring a matching snapshot in isolation.
 test the recovery share on the restored pod using a loopback-only listener
 with `disable_unauthed_generate_root_endpoints = false`. revoke the generated token.
 
-use `--stage` only to rehearse with one recipient and disposable inputs.
-if verification fails, check the recipient and inputs before packing to a
-fresh path. keep the previous kit until each new recipient passes verification
-and a snapshot restore succeeds. retain the kit that matches each backup.
+if verification fails, check the recipient and inputs before packing to a fresh
+path. keep the previous kit until each new recipient passes verification and
+a snapshot restore succeeds. retain the kit that matches each backup.
 
 run the synthetic tool tests from the repository root.
 
@@ -107,11 +112,28 @@ keep the production service selector and raft claim out of the drill.
 after storage loss, pause scheduled copies and select a complete snapshot from
 before the loss. a new, empty store can pass health checks and publish snapshots.
 
-decrypt the kit on a trusted machine. direct the output to a new, private file
-on a memory filesystem. `kopia_password` opens the repository. use
-`seal_key_b64` as the kubernetes secret's `data.key` and match `seal_key_id`
-to the static seal configuration. `recovery_key` authorizes emergency access
-after unsealing. remove the plaintext file as soon as you finish using it.
+on a trusted rescue machine with swap disabled, use a private directory on a
+memory filesystem. for example, on linux with `/dev/shm` mounted as tmpfs,
+run the following beside the script and the kit. enter the paper key at the
+hidden prompt. for a yubikey, replace `-` with the path to its identity stub.
+
+```sh
+umask 077
+work=$(mktemp -d /dev/shm/openbao.XXXXXXXX) || exit 1
+python3 openbao_recovery.py extract --kit kit.age --identity - --output "$work/kit.json"
+```
+
+use `seal_key_b64` as the kubernetes secret's `data.key` and match
+`seal_key_id` to the static seal configuration. `recovery_key` authorizes
+emergency access after unsealing. keep plaintext out of logs, arguments and
+git. remove `"$work/kit.json"` as soon as you finish using it.
+
+if `openbao-volsync-secret` is missing, create a temporary secret in the
+restore namespace. supply the saved `KOPIA_FS_PATH` and `KOPIA_REPOSITORY`
+and set `KOPIA_PASSWORD` from `kopia_password`. pipe the manifest directly
+to `kubectl create -f -`. set `spec.kopia.repository` on the
+`ReplicationDestination` to the temporary secret's name. delete that secret
+after the restore.
 
 1. [restore the archive to a new pvc](../../components/volsync/backup/readme.md#recovery).
    use these values for `sourceIdentity`.
