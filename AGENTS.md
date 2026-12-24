@@ -8,6 +8,7 @@ use lowercase in all prose and artifacts, preserve case-sensitive literals
 do not use emoji in responses or code
 do not edit the main project readme without explicit consent
 you may edit readme files in subdirectories to prevent drift
+bastille-review reviews pull requests promptly
 
 ## documentation
 
