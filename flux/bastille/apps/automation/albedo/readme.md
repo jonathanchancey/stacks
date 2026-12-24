@@ -9,9 +9,14 @@ the app waits for the group and client to be ready before publishing its route.
 
 the web proxy in [`app/resources`](app/resources) forwards to albedo's loopback
 listener, keeping its browser key inside the pod. it checks the public origin
-before forwarding api requests and leaves artifact sandbox headers intact.
-only the edge gateway can reach its service. this grants access to the shared
-albedo instance; it does not create separate user workspaces.
+before forwarding api requests. only the edge gateway can reach its service.
+this grants access to the shared albedo instance, not separate user workspaces.
+
+[keyed artifact links](app/artifact-route.yaml) use a separate listener that
+leaves the sandbox intact and never forwards the browser key. anyone who can
+reach the gateway and has the full link can open the artifact and submit its
+state or error reports. treat the link as a secret; edge access logs redact
+frame paths. the app and chat submission stay on the oidc route.
 
 after rotating albedo's browser link, restart the deployment so the proxy loads
 the new key. keep the home volume private and preserve it during recovery.
