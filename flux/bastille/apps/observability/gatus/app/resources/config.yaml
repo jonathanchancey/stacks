@@ -16,3 +16,12 @@ connectivity:
     interval: 1m
 web:
   port: ${GATUS_WEB_PORT}
+
+endpoints:
+  - name: metrics freshness
+    group: observability
+    interval: 1m
+    url: http://victoriametrics.observability.svc.cluster.local:8428/api/v1/query?query=count(last_over_time(node:node_num_cpu:sum%5B5m%5D))
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].data.result[0].value[1] > 0"

@@ -6,6 +6,19 @@ metadata:
   name: envoy-proxy-edge
   namespace: network
 spec:
+  telemetry:
+    accessLog:
+      settings:
+        - matches:
+            # albedo frame paths contain bearer keys.
+            - >-
+              !has(request.host) || !has(request.path) ||
+              !request.host.matches('(?i)^albedo[.]chancey[.]dev[.]?(:[0-9]+)?$') ||
+              !request.path.startsWith('/frame/')
+          sinks:
+            - type: File
+              file:
+                path: /dev/stdout
   provider:
     type: Kubernetes
     kubernetes:

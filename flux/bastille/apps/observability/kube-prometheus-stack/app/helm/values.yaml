@@ -4,58 +4,30 @@ crds:
   #   enabled: true
   #   forceConflicts: true
 cleanPrometheusOperatorObjectNames: true
+defaultRules:
+  rules:
+    prometheus: false
+prometheus:
+  enabled: false
 kubeProxy:
   enabled: false
+kubeApiServer:
+  serviceMonitor: &controlPlane
+    authorization: null
+    scrapeClass: control-plane
+kubelet:
+  serviceMonitor: *controlPlane
+kubeControllerManager:
+  serviceMonitor: *controlPlane
+kubeScheduler:
+  serviceMonitor: *controlPlane
+coreDns:
+  serviceMonitor: *controlPlane
 kubeEtcd:
+  serviceMonitor: *controlPlane
   service:
     selector:
       component: kube-apiserver
-prometheus:
-  route:
-    main:
-      enabled: true
-      annotations:
-        gatus.home-operations.com/endpoint: |-
-          name: kube-prometheus-stack
-      hostnames: ["prometheus.chancey.dev"]
-      parentRefs:
-        - name: edge
-          namespace: network
-          sectionName: https
-  prometheusSpec:
-    externalUrl: https://prometheus.chancey.dev
-    scrapeInterval: 1m # Must match interval in Grafana Helm chart
-    podMonitorSelectorNilUsesHelmValues: false
-    probeSelectorNilUsesHelmValues: false
-    ruleSelectorNilUsesHelmValues: false
-    scrapeConfigSelectorNilUsesHelmValues: false
-    serviceMonitorSelectorNilUsesHelmValues: false
-    walCompression: true
-    enableFeatures:
-      - auto-gomemlimit
-      - memory-snapshot-on-shutdown
-      - new-service-discovery-manager
-    retention: 120d
-    retentionSize: 90GB
-    remoteWrite:
-      - name: victoriametrics
-        url: http://victoriametrics.observability.svc.cluster.local:8428/api/v1/write
-        writeRelabelConfigs:
-          - action: replace
-            targetLabel: cluster
-            replacement: bastille
-    resources:
-      requests:
-        cpu: 100m
-      limits:
-        memory: 8Gi
-    storageSpec:
-      volumeClaimTemplate:
-        spec:
-          storageClassName: ceph-block
-          resources:
-            requests:
-              storage: 120Gi
 prometheus-node-exporter:
   fullnameOverride: node-exporter
   prometheus:

@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/operator.victoriametrics.com/vmalert_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlert
+metadata:
+  name: bastille
+spec:
+  replicaCount: 1
+  selectAllByDefault: true
+  evaluationInterval: 30s
+  datasource:
+    url: &storage http://victoriametrics.observability.svc.cluster.local:8428
+  remoteWrite:
+    url: *storage
+  remoteRead:
+    url: *storage
+  notifier:
+    url: http://alertmanager-operated.observability.svc.cluster.local:9093
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 1Gi

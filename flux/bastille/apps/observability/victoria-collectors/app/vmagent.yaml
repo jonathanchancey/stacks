@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/operator.victoriametrics.com/vmagent_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAgent
+metadata:
+  name: bastille
+spec:
+  selectAllByDefault: true
+  scrapeInterval: 1m
+  scrapeClasses:
+    - name: control-plane
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+  extraArgs:
+    promscrape.maxScrapeSize: 64MiB
+  replicaCount: 1
+  inlineRelabelConfig:
+    - sourceLabels: [cluster]
+      regex: "^$"
+      targetLabel: cluster
+      replacement: bastille
+  remoteWrite:
+    - url: http://victoriametrics.observability.svc.cluster.local:8428/api/v1/write
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 2Gi

@@ -29,8 +29,8 @@ kubectl label namespace rook-ceph pod-security.kubernetes.io/enforce=privileged
 kubectl label namespace kube-system pod-security.kubernetes.io/enforce=privileged
 ```
 
-seed the [public ca bundle](../../../docs/public-ca.md) before installing the
-cert-manager and flux helm releases; their pods require it to start.
+seed the [public ca bundle](../components/public-ca/readme.md#bootstrap-and-recovery)
+before you install cert-manager and flux. their pods need it to start.
 
 # cilium note
 

@@ -10,7 +10,7 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 5.3.0
+    tag: 5.4.0
   url: oci://ghcr.io/bjw-s-labs/helm/app-template
   verify:
     provider: cosign
@@ -38,9 +38,32 @@ spec:
             image:
               repository: ghcr.io/home-operations/postgres-init
               tag: ${POSTGRESQL_MAJOR_VERSION}
-            envFrom: &envFrom
-              - secretRef:
-                  name: miniflux-secret
+            env:
+              INIT_POSTGRES_DBNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_DBNAME
+              INIT_POSTGRES_HOST:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_HOST
+              INIT_POSTGRES_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_USER
+              INIT_POSTGRES_PASS:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_PASS
+              INIT_POSTGRES_SUPER_PASS:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-secret
+                    key: INIT_POSTGRES_SUPER_PASS
         containers:
           app:
             image:
@@ -48,6 +71,7 @@ spec:
               tag: 2.3.6-distroless
             env:
               BASE_URL: https://miniflux.chancey.dev
+              HTTP_CLIENT_PROXY: http://127.0.0.1:8282
               CREATE_ADMIN: "1"
               SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
               SSL_CERT_DIR: /etc/ssl/certs
@@ -62,7 +86,9 @@ spec:
               POLLING_SCHEDULER: entry_frequency
               POLLING_FREQUENCY: "15"
               RUN_MIGRATIONS: "1"
-            envFrom: *envFrom
+            envFrom:
+              - secretRef:
+                  name: miniflux-eso
             probes:
               liveness: &probes
                 enabled: true
@@ -85,12 +111,37 @@ spec:
                 cpu: 10m
               limits:
                 memory: 512Mi
+          daily:
+            image:
+              repository: mirror.gcr.io/library/python
+              tag: 3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+            command: [python3, -I, -B, /config/daily.py]
+            env:
+              SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 5m
+                memory: 24Mi
+              limits:
+                memory: 128Mi
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
     persistence:
+      daily:
+        type: configMap
+        name: miniflux-daily
+        advancedMounts:
+          miniflux:
+            daily:
+              - path: /config
+                readOnly: true
       public-ca:
         type: configMap
         name: public-ca-bundle-20261020

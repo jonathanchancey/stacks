@@ -9,7 +9,6 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: albedo
-  csrf: {}
   oidc:
     provider:
       issuer: https://idm.chancey.dev/oauth2/openid/albedo
@@ -18,16 +17,9 @@ spec:
       name: albedo-kanidm-oauth2-credentials
     redirectURL: https://albedo.chancey.dev/oauth2/callback
     logoutPath: /logout
-    # sandboxed previews load media from an opaque origin.
-    cookieConfig:
-      sameSite: None
-    # background requests cannot complete an interactive login.
+    # a signed-out fetch should return 401 without creating another login cookie.
     denyRedirect:
       headers:
         - name: sec-fetch-dest
           value: empty
-        - name: sec-fetch-dest
-          value: iframe
-        - name: sec-fetch-mode
-          value: no-cors
     scopes: [openid, profile, email]

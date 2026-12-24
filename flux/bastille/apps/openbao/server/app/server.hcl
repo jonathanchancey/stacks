@@ -72,19 +72,68 @@ initialize "bootstrap" {
       token_explicit_max_ttl = "10m"
     }
   }
-  request "wunbot-policy" {
+  request "wunbot-eso-policy" {
     operation = "update"
-    path = "sys/policies/acl/wunbot"
-    data = { policy = "path \"kv/data/media/wunbot\" { capabilities = [\"read\"] }" }
-  }
-  request "wunbot-role" {
-    operation = "update"
-    path = "auth/kubernetes/role/wunbot"
+    path = "sys/policies/acl/wunbot-eso"
     data = {
-      bound_service_account_names = ["wunbot-secret-sync"]
+      policy = <<EOF
+path "sys/mounts/kv" { capabilities = ["read"] }
+path "kv/data/media/wunbot" { capabilities = ["read"] }
+EOF
+    }
+  }
+  request "wunbot-eso-role" {
+    operation = "update"
+    path = "auth/kubernetes/role/wunbot-eso"
+    data = {
+      bound_service_account_names = ["wunbot-eso"]
       bound_service_account_namespaces = ["media"]
       audience = "openbao"
-      token_policies = ["wunbot"]
+      token_policies = ["wunbot-eso"]
+      token_no_default_policy = true
+      token_explicit_max_ttl = "2m"
+    }
+  }
+  request "miniflux-eso-policy" {
+    operation = "update"
+    path = "sys/policies/acl/miniflux-eso"
+    data = {
+      policy = <<EOF
+path "sys/mounts/kv" { capabilities = ["read"] }
+path "kv/data/media/miniflux" { capabilities = ["read"] }
+EOF
+    }
+  }
+  request "miniflux-eso-role" {
+    operation = "update"
+    path = "auth/kubernetes/role/miniflux-eso"
+    data = {
+      bound_service_account_names = ["miniflux-eso"]
+      bound_service_account_namespaces = ["media"]
+      audience = "openbao"
+      token_policies = ["miniflux-eso"]
+      token_no_default_policy = true
+      token_explicit_max_ttl = "2m"
+    }
+  }
+  request "albedo-ivy-policy" {
+    operation = "update"
+    path = "sys/policies/acl/albedo-ivy"
+    data = {
+      policy = <<EOF
+path "sys/mounts/kv" { capabilities = ["read"] }
+path "kv/data/automation/albedo/ivy" { capabilities = ["read"] }
+EOF
+    }
+  }
+  request "albedo-ivy-role" {
+    operation = "update"
+    path = "auth/kubernetes/role/albedo-ivy"
+    data = {
+      bound_service_account_names = ["albedo-ivy"]
+      bound_service_account_namespaces = ["automation"]
+      audience = "openbao"
+      token_policies = ["albedo-ivy"]
       token_no_default_policy = true
       token_explicit_max_ttl = "2m"
     }

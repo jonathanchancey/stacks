@@ -31,6 +31,7 @@ spec:
       retentionPeriod: 90d
       extraArgs:
         storage.minFreeDiskSpaceBytes: 1GiB
+        vmalert.proxyURL: http://vmalert-bastille.observability.svc.cluster.local:8080
       persistentVolume:
         enabled: true
         storageClassName: ceph-block

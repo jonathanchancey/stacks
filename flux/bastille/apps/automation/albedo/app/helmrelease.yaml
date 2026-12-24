@@ -10,7 +10,7 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 5.3.0
+    tag: 5.4.0
   url: oci://ghcr.io/bjw-s-labs/helm/app-template
   verify:
     provider: cosign
@@ -36,9 +36,9 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &albedoImage
               repository: ghcr.io/jonathanchancey/albedo
-              tag: 20261205.41.1@sha256:fbb00e46b952ab3af267954ce3d9ab7b1b0064826a84f323559f0f4fb333055b
+              tag: 20261223.61.1@sha256:a52810e697a9551e1ff1977ab154ef1ededc772f4f88ac703cc4861db6720172
             env:
               TZ: America/Los_Angeles
               ALBEDO_KERNEL_BUDGET_MB: "512"
@@ -85,10 +85,28 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 2Gi
+          alert-watch:
+            image: *albedoImage
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                until [ -f /home/albedo/alert-watch/watcher.py ]; do sleep 60; done
+                exec /bin/python3 -I -B /home/albedo/alert-watch/watcher.py
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
           web:
             image:
               repository: docker.io/library/nginx
-              tag: 1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+              tag: 1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
             command: [/bin/sh, /config/start-web.sh]
             probes:
               readiness:
@@ -138,10 +156,14 @@ spec:
         ports:
           http:
             port: 8080
+          frames:
+            port: 8081
     route:
       app:
-        hostnames: [albedo.chancey.dev]
-        parentRefs:
+        # keep the oidc policy bound when the chart renders multiple routes.
+        forceRename: albedo
+        hostnames: &hostnames [albedo.chancey.dev]
+        parentRefs: &gateway
           - name: edge
             namespace: network
             sectionName: https
@@ -152,6 +174,17 @@ spec:
             timeouts:
               request: 0s
               backendRequest: 0s
+      frames:
+        annotations:
+          gatus.home-operations.com/enabled: "false"
+        hostnames: *hostnames
+        parentRefs: *gateway
+        rules:
+          - matches:
+              - path: { type: PathPrefix, value: /frame }
+            backendRefs:
+              - identifier: app
+                port: frames
     persistence:
       secrets:
         type: secret
@@ -160,6 +193,15 @@ spec:
           main:
             app:
               - path: /var/run/secrets/albedo
+                readOnly: true
+      ivy:
+        type: secret
+        name: albedo-ivy
+        defaultMode: 0440
+        advancedMounts:
+          main:
+            app:
+              - path: /var/run/secrets/albedo-ivy
                 readOnly: true
       public-ca:
         type: configMap
@@ -173,6 +215,12 @@ spec:
           main:
             app:
               - path: /home/albedo
+            alert-watch:
+              - path: /home/albedo/alert-watch
+                subPath: alert-watch
+              - path: /home/albedo/.albedo
+                subPath: .albedo
+                readOnly: true
             web:
               - path: /albedo-home
                 readOnly: true
