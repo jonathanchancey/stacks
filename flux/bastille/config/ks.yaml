@@ -97,6 +97,26 @@ spec:
         kind: Kustomization
         name: miniflux
         namespace: media
+    - # retry victoriametrics upgrades without downgrading the live storage format
+      patch: |-
+        - op: add
+          path: /spec/patches/-
+          value:
+            patch: |-
+              - op: replace
+                path: /spec/upgrade/strategy/name
+                value: RetryOnFailure
+              - op: remove
+                path: /spec/upgrade/remediation
+            target:
+              group: helm.toolkit.fluxcd.io
+              kind: HelmRelease
+              name: victoriametrics
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        name: victoriametrics
+        namespace: observability
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
