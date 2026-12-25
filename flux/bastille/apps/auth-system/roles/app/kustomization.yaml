@@ -6,3 +6,4 @@ resources:
   - ./serviceaccount.yaml
   - ./clusterrolebinding.yaml
   - ./amp-clusterrolebinding.yaml
+  - ./bastille-admin-clusterrolebinding.yaml
