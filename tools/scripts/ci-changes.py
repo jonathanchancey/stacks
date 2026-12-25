@@ -5,6 +5,8 @@ import os
 import re
 import subprocess
 
+from check_sops import encrypted_paths
+
 
 def select_jobs(paths):
     tooling = any(
@@ -13,7 +15,7 @@ def select_jobs(paths):
         for path in paths
     )
     workflows = tooling or any(path == ".github/zizmor.yaml" for path in paths)
-    render = tooling or any(path.startswith("flux/") for path in paths)
+    render = tooling or any(path.startswith("flux/") or ".sops." in path for path in paths)
     return {"tooling": tooling, "workflows": workflows, "render": render}
 
 
@@ -29,7 +31,10 @@ def main():
         command = ["git", "diff", "--no-renames", "--name-only", "-z", base, head, "--"]
     paths = subprocess.check_output(command).decode("utf-8", "surrogateescape").split("\0")
     jobs = select_jobs(paths)
+    if not jobs["render"] and encrypted_paths(head).intersection(paths):
+        jobs["render"] = True
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        print(f"base={base}", file=output)
         for name, enabled in jobs.items():
             print(f"{name}={str(enabled).lower()}", file=output)
     print(", ".join(f"{name}={str(enabled).lower()}" for name, enabled in jobs.items()))

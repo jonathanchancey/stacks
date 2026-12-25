@@ -38,6 +38,11 @@ class ChangeSelection(unittest.TestCase):
     def test_shared_manifest(self):
         self.assertTrue(changes.select_jobs(["flux/bastille/components/example/kustomization.yaml"])["render"])
 
+    def test_sops_selection(self):
+        for path in (".sops.yaml", "flux/bastille/talos/.sops.yaml", "new.sops.conf", "renamed.sops.yml"):
+            with self.subTest(path=path):
+                self.assertTrue(changes.select_jobs([path])["render"])
+
     def test_tooling_and_workflows(self):
         for path in ("flake.lock", "tools/scripts/flate.sh", ".github/workflows/ci.yaml"):
             self.assertTrue(all(changes.select_jobs([path]).values()))
@@ -70,7 +75,7 @@ class ChangeSelection(unittest.TestCase):
                 return git("rev-parse", "HEAD")
 
             git("init", "-qb", "main")
-            commit("docs/example.md", "baseline\n")
+            common = commit("docs/example.md", "baseline\n")
             git("checkout", "-qb", "docs")
             head = commit("docs/example.md", "docs change\n")
             git("checkout", "-q", "main")
@@ -85,7 +90,11 @@ class ChangeSelection(unittest.TestCase):
                         "GITHUB_OUTPUT": str(output),
                     }), contextlib.redirect_stdout(io.StringIO()):
                         changes.main()
-                    self.assertEqual(output.read_text(), f"tooling=false\nworkflows=false\nrender={render}\n")
+                    expected = common if event == "pull_request" else base
+                    self.assertEqual(
+                        output.read_text(),
+                        f"base={expected}\ntooling=false\nworkflows=false\nrender={render}\n",
+                    )
                     output.unlink()
             finally:
                 os.chdir(original_cwd)
@@ -285,7 +294,8 @@ class ImageChecks(unittest.TestCase):
 
 
 def load_tests(loader, tests, pattern):
-    tests.addTests(loader.loadTestsFromModule(load("test_openbao_recovery")))
+    for module in ("test_openbao_recovery", "test_check_sops"):
+        tests.addTests(loader.loadTestsFromModule(load(module)))
     return tests
 
 
