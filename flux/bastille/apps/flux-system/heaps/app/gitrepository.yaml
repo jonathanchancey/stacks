@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/gitrepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: heaps
+  namespace: flux-system
+spec:
+  suspend: true
+  interval: 5m
+  url: ssh://git@github.com/jonathanchancey/heaps.git
+  ref:
+    branch: main
+  sparseCheckout:
+    - deploy
+  secretRef:
+    name: heaps-deploy-key

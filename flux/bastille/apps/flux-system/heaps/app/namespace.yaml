@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/namespace_v1.json
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: heaps
+  labels:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    pod-security.kubernetes.io/enforce: restricted
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/resourcequota_v1.json
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: heaps
+  namespace: heaps
+spec:
+  hard:
+    pods: "12"
+    requests.cpu: "2"
+    requests.memory: 2Gi
+    limits.cpu: "4"
+    limits.memory: 4Gi
+    count/deployments.apps: "12"
+    services: "12"
+    count/httproutes.gateway.networking.k8s.io: "12"
