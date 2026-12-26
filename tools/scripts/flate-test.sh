@@ -12,11 +12,12 @@ if [[ $# -gt 1 ]]; then
   args+=(--namespace "$2")
 fi
 
-# flate accepts an empty selection; make a misspelled namespace fail instead.
-inventory=$("$script_dir/flate.sh" get ks "${args[@]}" --output json)
-if [[ $(yq -p=json 'length' <<< "$inventory") -eq 0 ]]; then
+# get ks cannot resolve local source aliases. check the actual test selection
+# so an empty namespace still fails without a second discovery pass.
+report=$(mktemp)
+trap 'rm -f "$report"' EXIT
+NO_COLOR=1 "$script_dir/flate.sh" test all "${args[@]}" | tee "$report"
+if ! grep -qE '^[[:space:]]+[^[:space:]]+[[:space:]]+Kustomization[[:space:]]' "$report"; then
   echo "no kustomizations found in $cluster_dir${2:+ for namespace $2}" >&2
   exit 1
 fi
-
-exec "$script_dir/flate.sh" test all "${args[@]}"
