@@ -6,11 +6,10 @@ metadata:
   name: heaps
   namespace: flux-system
 spec:
-  suspend: true
   interval: 5m
   url: ssh://git@github.com/jonathanchancey/heaps.git
   ref:
-    branch: main
+    branch: deploy/bastille
   sparseCheckout:
     - deploy
   # give flux plain manifests only. it generates the local resource list.
