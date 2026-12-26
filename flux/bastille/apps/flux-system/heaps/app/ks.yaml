@@ -6,7 +6,6 @@ metadata:
   name: heaps
   namespace: flux-system
 spec:
-  suspend: true
   serviceAccountName: heaps-reconciler
   targetNamespace: heaps
   dependsOn:
