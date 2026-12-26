@@ -225,6 +225,16 @@ class SharedChartRendering(unittest.TestCase):
             write(release_path, release)
             git("add", release_path)
             git("commit", "-qm", "test: update consumer image")
+            for namespace in ("media", "missing"):
+                with self.subTest(namespace=namespace):
+                    check = subprocess.run(
+                        ["bash", scripts / "flate-test.sh", "flux/bastille", namespace],
+                        cwd=root, text=True, capture_output=True,
+                        env={**os.environ, "CLICOLOR_FORCE": "1", "KUBECONFIG": "/dev/null", "FLATE_RESTRICT_EGRESS": "true"},
+                    )
+                    self.assertEqual(check.returncode, 0 if namespace == "media" else 1, check.stdout + check.stderr)
+                    if namespace == "missing":
+                        self.assertIn("no kustomizations found", check.stderr)
             output = root / "artifacts"
             result = subprocess.run(["bash", "tools/scripts/ci-diff.sh"], cwd=root, text=True, capture_output=True,
                                     env={**os.environ, "BASE_SHA": base, "HEAD_SHA": git("rev-parse", "HEAD"),

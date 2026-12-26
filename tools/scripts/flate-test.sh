@@ -6,7 +6,7 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 args=(--path "$cluster_dir")
 
 # tests always cover the selected namespace or the full tree, never a git diff.
-unset FLATE_BASE FLATE_PATH_ORIG FLATE_NAMESPACE
+unset FLATE_BASE FLATE_PATH_ORIG FLATE_NAMESPACE CLICOLOR_FORCE
 if [[ $# -gt 1 ]]; then
   [[ -n $2 ]] || { echo 'namespace must not be empty' >&2; exit 1; }
   args+=(--namespace "$2")
