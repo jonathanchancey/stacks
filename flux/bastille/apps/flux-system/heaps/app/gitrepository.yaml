@@ -9,7 +9,7 @@ spec:
   interval: 5m
   url: ssh://git@github.com/jonathanchancey/heaps.git
   ref:
-    branch: deploy/bastille
+    branch: main
   sparseCheckout:
     - deploy
   # give flux plain manifests only. it generates the local resource list.
