@@ -11,8 +11,10 @@ previous=
 for arg in "$@"; do
   if [[ $previous == --path || $previous == -p ]]; then
     cluster_dir=$arg
-  elif [[ $arg == --path=* ]]; then
+  elif [[ $arg == --path=* || $arg == -p=* ]]; then
     cluster_dir=${arg#*=}
+  elif [[ $arg == -p?* ]]; then
+    cluster_dir=${arg#-p}
   fi
   previous=$arg
 done

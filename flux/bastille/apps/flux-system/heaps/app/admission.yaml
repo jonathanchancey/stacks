@@ -20,6 +20,8 @@ spec:
     - name: containers
       expression: variables.pod.containers + variables.pod.?initContainers.orValue([])
   validations:
+    - expression: variables.pod.?priorityClassName.orValue('') == '' && !has(variables.pod.priority)
+      message: use the default scheduling priority
     - expression: >-
         variables.pod.?serviceAccountName.orValue('default') == 'default' &&
         !variables.pod.?automountServiceAccountToken.orValue(true) &&

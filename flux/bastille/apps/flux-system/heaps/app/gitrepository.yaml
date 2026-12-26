@@ -13,5 +13,12 @@ spec:
     branch: main
   sparseCheckout:
     - deploy
+  # give flux plain manifests only. it generates the local resource list.
+  ignore: |
+    /*
+    !/deploy/*/deployment.yaml
+    !/deploy/*/service.yaml
+    !/deploy/*/httproute.yaml
+    /deploy/*/*/*
   secretRef:
     name: heaps-deploy-key
