@@ -18,6 +18,9 @@ use your kubectl context. flate still downloads charts and sources.
 checks helm output. `task test-all` runs both checks and the flux tests.
 use the rendered manifests for review only. do not apply them.
 
+[flate](scripts/flate.sh) uses an [empty local source](scripts/fixtures/heaps/deploy/kustomization.yaml)
+for `heaps`. validate private workloads in their own repository.
+
 when you upgrade the cluster, update the kubernetes version, api capabilities
 and image platforms in [flate.yaml](flate.yaml). if a template needs a value
 from sops, add a dummy value to [flate-supply.yaml](flate-supply.yaml).

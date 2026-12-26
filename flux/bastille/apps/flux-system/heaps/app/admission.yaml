@@ -1,0 +1,117 @@
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: heaps-deployments
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: heaps
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  variables:
+    - name: pod
+      expression: object.spec.template.spec
+    - name: containers
+      expression: variables.pod.containers + variables.pod.?initContainers.orValue([])
+  validations:
+    - expression: variables.pod.?priorityClassName.orValue('') == '' && !has(variables.pod.priority)
+      message: use the default scheduling priority
+    - expression: >-
+        variables.pod.?serviceAccountName.orValue('default') == 'default' &&
+        !variables.pod.?automountServiceAccountToken.orValue(true) &&
+        !has(variables.pod.imagePullSecrets) &&
+        variables.pod.?volumes.orValue([]).all(v, has(v.emptyDir)) &&
+        variables.containers.all(c,
+          !has(c.envFrom) &&
+          c.?env.orValue([]).all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)))
+      message: use the default account with token mounting disabled, no secrets and only emptyDir volumes
+    - expression: >-
+        !has(object.spec.template.metadata.annotations) &&
+        object.spec.template.metadata.labels['app.kubernetes.io/name'] == object.metadata.name
+      message: match the pod name label to the deployment and omit pod annotations, including additional networks
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: heaps-deployments
+spec:
+  policyName: heaps-deployments
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: heaps-services
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: heaps
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [services]
+  validations:
+    - expression: >-
+        !has(object.metadata.annotations) &&
+        object.spec.type == 'ClusterIP' && !has(object.spec.externalIPs) &&
+        object.spec.selector['app.kubernetes.io/name'] == object.metadata.name &&
+        size(object.spec.ports) == 1 && object.spec.ports.all(p,
+          p.protocol == 'TCP' && p.port == 80 && p.targetPort == 8080)
+      message: use an unannotated ClusterIP service on port 80 targeting the same app on tcp port 8080
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: heaps-services
+spec:
+  policyName: heaps-services
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: heaps-routes
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: heaps
+    resourceRules:
+      - apiGroups: [gateway.networking.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [httproutes]
+  validations:
+    - expression: >-
+        !has(object.metadata.annotations) &&
+        object.metadata.name.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$') &&
+        object.spec.hostnames == ['heaps-' + object.metadata.name + '.chancey.dev'] &&
+        !has(object.spec.useDefaultGateways) &&
+        size(object.spec.parentRefs) == 1 && object.spec.parentRefs.all(p,
+          p.group == 'gateway.networking.k8s.io' && p.kind == 'Gateway' &&
+          p.namespace == 'network' && p.name == 'edge' && p.sectionName == 'https')
+      message: use only network/edge https and heaps-<name>.chancey.dev without route annotations
+    - expression: >-
+        size(object.spec.rules) == 1 && object.spec.rules.all(r,
+          !has(r.filters) && !has(r.retry) && size(r.backendRefs) == 1 &&
+          r.backendRefs.all(b, b.group == '' && b.kind == 'Service' &&
+            !has(b.namespace) && b.name == object.metadata.name && b.port == 80 && !has(b.filters)))
+      message: route directly to the local service with the same name on port 80
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: heaps-routes
+spec:
+  policyName: heaps-routes
+  validationActions: [Deny]

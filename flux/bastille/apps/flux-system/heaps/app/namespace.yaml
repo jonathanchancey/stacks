@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/namespace_v1.json
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: heaps
+  labels:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    pod-security.kubernetes.io/enforce: restricted
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/resourcequota_v1.json
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: heaps
+  namespace: heaps
+spec:
+  hard:
+    pods: "12"
+    requests.cpu: "2"
+    requests.memory: 2Gi
+    requests.ephemeral-storage: 1Gi
+    limits.cpu: "4"
+    limits.memory: 4Gi
+    limits.ephemeral-storage: 4Gi
+    count/deployments.apps: "12"
+    services: "12"
+    count/httproutes.gateway.networking.k8s.io: "12"
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/limitrange_v1.json
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: heaps
+  namespace: heaps
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        ephemeral-storage: 32Mi
+      default:
+        ephemeral-storage: 256Mi
