@@ -17,39 +17,21 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-    namespace: flux-system
   timeout: 5m
-  wait: false
   patches:
-    - # add sops decryption to subsequent ks
-      patch: |-
-        apiVersion: kustomize.toolkit.fluxcd.io/v1
-        kind: Kustomization
-        metadata:
-          name: not-used
-        spec:
-          decryption:
-            provider: sops
-            secretRef:
-              name: sops-age
-      target:
-        group: kustomize.toolkit.fluxcd.io
-        kind: Kustomization
-    - # use controller age identity for external secrets and its consumers
-      patch: |-
-        - op: remove
-          path: /spec/decryption/secretRef
-      target:
-        group: kustomize.toolkit.fluxcd.io
-        kind: Kustomization
-        namespace: "(automation|media|external-secrets|tailscale)"
-    - # Add Kustomization defaults for all child Kustomizations
+    - # settings for every app. these replace the same fields in a ks.yaml, so change them here.
       patch: |-
         apiVersion: kustomize.toolkit.fluxcd.io/v1
         kind: Kustomization
         metadata:
           name: _
         spec:
+          decryption:
+            provider: sops
+            secretRef:
+              name: sops-age
+          retryInterval: 2m
+          timeout: 15m
           patches:
             - patch: |-
                 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -75,7 +57,15 @@ spec:
       target:
         group: kustomize.toolkit.fluxcd.io
         kind: Kustomization
-    - # retry miniflux upgrades without restoring an older binary against a migrated database
+    - # use controller age identity for external secrets and its consumers
+      patch: |-
+        - op: remove
+          path: /spec/decryption/secretRef
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        namespace: "(automation|media|external-secrets|tailscale)"
+    - # retry upgrades in place. a rollback would run an older binary against migrated data.
       patch: |-
         - op: add
           path: /spec/patches/-
@@ -89,29 +79,7 @@ spec:
             target:
               group: helm.toolkit.fluxcd.io
               kind: HelmRelease
-              name: miniflux
       target:
         group: kustomize.toolkit.fluxcd.io
         kind: Kustomization
-        name: miniflux
-        namespace: media
-    - # retry victoriametrics upgrades without downgrading the live storage format
-      patch: |-
-        - op: add
-          path: /spec/patches/-
-          value:
-            patch: |-
-              - op: replace
-                path: /spec/upgrade/strategy/name
-                value: RetryOnFailure
-              - op: remove
-                path: /spec/upgrade/remediation
-            target:
-              group: helm.toolkit.fluxcd.io
-              kind: HelmRelease
-              name: victoriametrics
-      target:
-        group: kustomize.toolkit.fluxcd.io
-        kind: Kustomization
-        name: victoriametrics
-        namespace: observability
+        name: (miniflux|victoriametrics)

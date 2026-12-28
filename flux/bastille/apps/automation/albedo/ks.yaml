@@ -3,56 +3,40 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app albedo
-  namespace: &namespace automation
+  name: albedo
 spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
   components:
     - ../../../../components/volsync/backup
   dependsOn:
     - name: albedo-identity
-      namespace: *namespace
     - name: albedo-ivy
-      namespace: *namespace
     - name: albedo-sedge
-      namespace: *namespace
     - name: rook-ceph-cluster
       namespace: rook-ceph
     - name: volsync
       namespace: storage
   interval: 1h
-  retryInterval: 2m
-  timeout: 15m
   path: ./flux/bastille/apps/automation/albedo/app
   postBuild:
     substitute:
-      APP: *app
+      APP: albedo
       VOLSYNC_SCHEDULE: "45 * * * *"
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: automation
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: albedo-identity
-  namespace: automation
 spec:
-  targetNamespace: automation
   dependsOn:
     - name: kanidm-managed
       namespace: auth-system
-  path: ./flux/bastille/apps/automation/albedo/identity
-  prune: true
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   healthChecks:
     - apiVersion: kaniop.rs/v1beta1
       kind: KanidmGroup
@@ -69,29 +53,26 @@ spec:
     - apiVersion: kaniop.rs/v1beta1
       kind: KanidmOAuth2Client
       current: status.ready
+  interval: 1h
+  path: ./flux/bastille/apps/automation/albedo/identity
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: automation
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: albedo-ivy
-  namespace: automation
 spec:
-  targetNamespace: automation
   dependsOn:
     - name: external-secrets
       namespace: external-secrets
     - name: openbao
       namespace: flux-system
-  path: ./flux/bastille/apps/automation/albedo/ivy
-  prune: true
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   healthChecks:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
@@ -101,29 +82,26 @@ spec:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  interval: 1h
+  path: ./flux/bastille/apps/automation/albedo/ivy
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: automation
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: albedo-sedge
-  namespace: automation
 spec:
-  targetNamespace: automation
   dependsOn:
     - name: external-secrets
       namespace: external-secrets
     - name: openbao
       namespace: flux-system
-  path: ./flux/bastille/apps/automation/albedo/sedge
-  prune: true
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   healthChecks:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
@@ -133,7 +111,11 @@ spec:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  interval: 1h
+  path: ./flux/bastille/apps/automation/albedo/sedge
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: automation

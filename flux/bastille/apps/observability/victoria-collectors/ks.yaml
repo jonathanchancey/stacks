@@ -3,23 +3,16 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app victoria-collectors
-  namespace: &namespace observability
+  name: victoria-collectors
 spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
   dependsOn:
     - name: victoria-metrics-operator
     - name: victoriametrics
+  interval: 1h
   path: ./flux/bastille/apps/observability/victoria-collectors/app
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  prune: true
-  wait: false
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
+  targetNamespace: observability

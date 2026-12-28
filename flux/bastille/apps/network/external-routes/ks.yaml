@@ -3,23 +3,14 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app external-routes
-  namespace: &namespace network
+  name: external-routes
 spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
-  interval: 1h
-  retryInterval: 2m
-  timeout: 15m
   force: true
+  interval: 1h
   path: ./flux/bastille/apps/network/external-routes/routes
-  postBuild:
-    substitute:
-      APP: *app
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: network

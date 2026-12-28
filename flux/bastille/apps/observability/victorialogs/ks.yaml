@@ -3,25 +3,17 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app victorialogs
-  namespace: &namespace observability
+  name: victorialogs
 spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
   dependsOn:
     - name: kube-prometheus-stack
-      namespace: observability
     - name: rook-ceph-cluster
       namespace: rook-ceph
+  interval: 1h
   path: ./flux/bastille/apps/observability/victorialogs/app
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  prune: true
-  wait: false
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
+  targetNamespace: observability
