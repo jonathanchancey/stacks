@@ -7,9 +7,10 @@ components:
   - ../../components/public-ca
 resources:
   - ./namespace.yaml
+  # the only copy of the age key. kustomize-controller decrypts every app with it.
+  - ./sops-age.sops.yaml
   - ./flux-instance/ks.yaml
   - ./flux-operator/ks.yaml
   - ./flux-operator-mcp/ks.yaml
   - ./heaps/ks.yaml
   - ./tofu-controller/ks.yaml
-  - ../../components/common/sops

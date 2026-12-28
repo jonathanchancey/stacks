@@ -3,7 +3,7 @@
 [heaps-config](ks.yaml) manages the namespace, policies and flux objects from
 stacks. the [source](app/gitrepository.yaml) and [workload reconciliation](app/ks.yaml)
 in `flux-system` use the same name, `heaps`. the read-only deploy key stays in
-[git.sops.yaml](app/git.sops.yaml). keep the common sops component out of `heaps`.
+[git.sops.yaml](app/git.sops.yaml). keep the sops age key out of `heaps`.
 
 the source includes only plain workload manifests under `deploy/<app>/`.
 flux generates the resource list. keep its filename filters aligned with

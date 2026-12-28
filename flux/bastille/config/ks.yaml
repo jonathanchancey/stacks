@@ -28,8 +28,6 @@ spec:
         spec:
           decryption:
             provider: sops
-            secretRef:
-              name: sops-age
           retryInterval: 2m
           timeout: 15m
           patches:
@@ -57,14 +55,6 @@ spec:
       target:
         group: kustomize.toolkit.fluxcd.io
         kind: Kustomization
-    - # use controller age identity for external secrets and its consumers
-      patch: |-
-        - op: remove
-          path: /spec/decryption/secretRef
-      target:
-        group: kustomize.toolkit.fluxcd.io
-        kind: Kustomization
-        namespace: "(automation|media|external-secrets|tailscale)"
     - # retry upgrades in place. a rollback would run an older binary against migrated data.
       patch: |-
         - op: add

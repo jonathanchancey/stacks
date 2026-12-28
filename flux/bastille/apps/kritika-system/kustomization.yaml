@@ -6,4 +6,3 @@ namespace: kritika-system
 resources:
   - ./namespace.yaml
   - ./kritika/ks.yaml
-  - ../../components/common/sops

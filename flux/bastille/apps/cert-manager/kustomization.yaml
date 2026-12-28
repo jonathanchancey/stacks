@@ -8,4 +8,3 @@ components:
 resources:
   - ./namespace.yaml
   - ./cert-manager/ks.yaml
-  - ../../components/common/sops

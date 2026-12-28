@@ -14,4 +14,3 @@ resources:
   - ./external-routes/ks.yaml
   - ./gateway-api/ks.yaml
   - ./multus/ks.yaml
-  - ../../components/privileged/sops

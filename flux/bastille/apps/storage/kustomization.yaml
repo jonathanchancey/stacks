@@ -10,4 +10,3 @@ resources:
   - ./kopia/ks.yaml
   - ./openebs/ks.yaml
   - ./volsync/ks.yaml
-  - ../../components/privileged/sops

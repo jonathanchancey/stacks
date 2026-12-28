@@ -20,4 +20,3 @@ resources:
   - ./victoria-metrics-operator/ks.yaml
   - ./victorialogs/ks.yaml
   - ./victoriametrics/ks.yaml
-  - ../../components/privileged/sops
