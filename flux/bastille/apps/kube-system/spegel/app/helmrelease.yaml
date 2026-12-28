@@ -12,6 +12,9 @@ spec:
       ref:
         tag: 0.8.2
   interval: 1h
-  valuesFrom:
-    - kind: ConfigMap
-      name: spegel-values
+  values:
+    spegel:
+      containerdSock: /run/containerd/containerd.sock
+      containerdRegistryConfigPath: /etc/cri/conf.d/hosts
+    serviceMonitor:
+      enabled: true

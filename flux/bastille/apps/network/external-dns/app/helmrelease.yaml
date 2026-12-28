@@ -12,6 +12,73 @@ spec:
       ref:
         tag: 1.24.0
   interval: 1h
-  valuesFrom:
-    - kind: ConfigMap
-      name: external-dns-values
+  values:
+    fullnameOverride: external-dns
+    provider:
+      name: cloudflare
+    env:
+      - name: &name CF_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: &secret external-dns-token-secret
+            key: *name
+      - name: SSL_CERT_FILE
+        value: /etc/ssl/certs/ca-certificates.crt
+      - name: SSL_CERT_DIR
+        value: /etc/ssl/certs
+    extraVolumes:
+      - name: public-ca
+        configMap:
+          name: public-ca-bundle-20261020
+    extraVolumeMounts:
+      - name: public-ca
+        mountPath: /etc/ssl/certs
+        readOnly: true
+    extraArgs:
+      - --annotation-prefix=external-dns.alpha.kubernetes.io/
+      - --cloudflare-dns-records-per-page=1000
+      - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
+      - --crd-source-kind=DNSEndpoint
+      - --ignore-ingress-tls-spec
+      - --txt-wildcard-replacement=wildcard
+    managedRecordTypes: ["A", "AAAA", "CNAME", "TXT"]
+    triggerLoopOnEvent: true
+    logLevel: debug
+    policy: sync
+    sources:
+      [
+        "service",
+        "crd",
+        "gateway-httproute",
+        "gateway-tcproute",
+        "gateway-udproute",
+      ]
+    txtOwnerId: default
+    txtPrefix: k8s.
+    domainFilters: ["chancey.dev"]
+    serviceMonitor:
+      enabled: true
+    podAnnotations:
+      secret.reloader.stakater.com/reload: *secret
+    rbac:
+      create: true
+      additionalPermissions:
+        - apiGroups:
+            - gateway.networking.k8s.io
+          resources:
+            - gateways
+            - httproutes
+            - tlsroutes
+            - tcproutes
+            - udproutes
+          verbs:
+            - get
+            - watch
+            - list
+        - apiGroups:
+            - gateway.networking.k8s.io
+          resources:
+            - gateways/status
+            - httproutes/status
+          verbs:
+            - get

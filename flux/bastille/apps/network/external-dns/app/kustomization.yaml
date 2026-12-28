@@ -5,9 +5,3 @@ kind: Kustomization
 resources:
   - ./secrets.sops.yaml
   - ./helmrelease.yaml
-configMapGenerator:
-  - name: external-dns-values
-    files:
-      - values.yaml=./helm/values.yaml
-generatorOptions:
-  disableNameSuffixHash: true

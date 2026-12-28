@@ -12,10 +12,25 @@ spec:
       ref:
         tag: 3.0.0
   interval: 1h
-  valuesFrom:
-    - kind: ConfigMap
-      name: external-secrets-values
   values:
+    leaderElect: true
+    rbac:
+      aggregateToAdmin: false
+      aggregateToEdit: false
+      aggregateToView: false
+      serviceAccountTokenCreate: false
+      servicebindings:
+        create: false
+    processClusterExternalSecret: false
+    processClusterStore: false
+    processClusterGenerator: false
+    processClusterPushSecret: false
+    processPushSecret: false
+    serviceMonitor:
+      enabled: true
+      interval: 1m
+    certController:
+      create: false
     crds:
       createClusterExternalSecret: false
       createClusterSecretStore: false
