@@ -57,8 +57,10 @@ revision after ci passes. verify flux applied that revision before continuing.
 - [ ] recheck the values before merge. add the sync to the app's
       `dependsOn` in `ks.yaml` if it needs the secret to start. leave it out
       if openbao or external secrets depend on the app, or if only a route
-      policy reads the secret. change only the intended references in
-      `app/helmrelease.yaml`. keep the old secret and its owner intact.
+      policy reads the secret. change only the intended references, wherever
+      they are: the helmrelease, another manifest such as an issuer or security
+      policy, or `substituteFrom` in `ks.yaml`. keep the old secret and its
+      owner intact.
 - [ ] after merge, inspect the running pod's references. repeat the original
       operation and compare the result and response time. a healthy pod or a
       login redirect alone cannot prove that the issuer accepts the credential.

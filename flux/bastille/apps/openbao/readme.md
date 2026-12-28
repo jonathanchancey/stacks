@@ -33,8 +33,9 @@ sops stays the source until the app reads its `-eso` secret. two records are
 copies with no sync, because their consumers read a fixed secret name:
 `kv/kube-system/csi-driver-smb` and `kv/rook-ceph/rook-ceph-operator`.
 
-change one field with `bao kv patch`. `bao kv put` replaces the whole record,
-and a missing field stops the sync.
+change fields with `bao kv patch`. write related ones in one command, such as
+cloudflared's `TUNNEL_ID` and `TUNNEL_TOKEN`, so they sync together.
+`bao kv put` replaces the whole record, and a missing field stops the sync.
 
 ## bootstrap
 
