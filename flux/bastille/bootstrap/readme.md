@@ -32,6 +32,10 @@ kubectl label namespace kube-system pod-security.kubernetes.io/enforce=privilege
 seed the [public ca bundle](../components/public-ca/readme.md#bootstrap-and-recovery)
 before you install cert-manager and flux. their pods need it to start.
 
+then run `helmfile sync` from this directory. the [releases](helmfile.yaml) read
+their chart, version and values from each app's `helmrelease.yaml`, so bootstrap
+and flux install the same thing.
+
 # cilium note
 
 before reloader, ensure changes propagated with
