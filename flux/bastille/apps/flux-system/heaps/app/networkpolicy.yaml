@@ -19,8 +19,11 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: envoy
-              gateway.envoyproxy.io/owning-gateway-name: edge
               gateway.envoyproxy.io/owning-gateway-namespace: network
+            matchExpressions:
+              - key: gateway.envoyproxy.io/owning-gateway-name
+                operator: In
+                values: [edge, envoy-external]
       ports:
         - protocol: TCP
           port: 8080

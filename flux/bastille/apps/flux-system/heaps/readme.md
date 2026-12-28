@@ -12,8 +12,20 @@ controller-side fetches of remote bases.
 
 [rbac](app/rbac.yaml) limits writes to deployments, services and http routes
 in `heaps`. [admission](app/admission.yaml) limits sites to
-`heaps-<name>.chancey.dev` on `network/edge`. [network policy](app/networkpolicy.yaml)
-allows ingress from that gateway on tcp 8080 and denies egress.
+`heaps-<name>.chancey.dev` on `network/edge`, or on `network/envoy-external`
+for public sites. [network policy](app/networkpolicy.yaml) allows ingress from
+those gateways on tcp 8080 and denies egress.
+
+## public sites
+
+public routes are reachable through cloudflare without a login. admission
+requires a path prefix of at least 32 characters. it is the only secret, so
+generate it with `openssl rand -hex 16`.
+
+[rendezvous](app/rendezvous.yaml) can also reach one port on one tailnet
+device. to remove it, delete that file and its entry in the
+[kustomization](app/kustomization.yaml) together, then the `tag:heaps` entries
+in the live [tailnet policy](../../tailscale/readme.md#enroll-the-operator).
 
 ## release or pause
 

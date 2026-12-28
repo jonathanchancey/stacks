@@ -1,0 +1,84 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/service_v1.json
+apiVersion: v1
+kind: Service
+metadata:
+  name: rendezvous
+  namespace: tailscale
+  labels:
+    heaps.chancey.dev/expires: "2027-01-28"
+  annotations:
+    # the operator replaces externalName with its proxy. recreate the service to change it.
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+    tailscale.com/hostname: heaps-rendezvous
+    tailscale.com/tags: tag:heaps
+    tailscale.com/tailnet-ip: 100.77.183.77
+spec:
+  type: ExternalName
+  externalName: placeholder
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rendezvous
+  namespace: heaps
+  labels:
+    heaps.chancey.dev/expires: "2027-01-28"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rendezvous
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+          podSelector:
+            matchLabels:
+              tailscale.com/parent-resource: rendezvous
+              tailscale.com/parent-resource-ns: tailscale
+              tailscale.com/parent-resource-type: svc
+      ports:
+        - protocol: TCP
+          port: 1969
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rendezvous
+  namespace: tailscale
+  labels:
+    heaps.chancey.dev/expires: "2027-01-28"
+spec:
+  podSelector:
+    matchLabels:
+      tailscale.com/parent-resource: rendezvous
+      tailscale.com/parent-resource-ns: tailscale
+      tailscale.com/parent-resource-type: svc
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: heaps
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rendezvous
+      ports:
+        - protocol: TCP
+          port: 1969

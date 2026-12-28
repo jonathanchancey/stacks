@@ -10,3 +10,4 @@ resources:
   - ./git.sops.yaml
   - ./gitrepository.yaml
   - ./ks.yaml
+  - ./rendezvous.yaml
