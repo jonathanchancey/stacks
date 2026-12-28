@@ -1,0 +1,83 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tailscale-eso
+  namespace: tailscale
+spec:
+  targetNamespace: tailscale
+  dependsOn:
+    - name: external-secrets-tailscale
+      namespace: external-secrets
+    - name: openbao
+      namespace: flux-system
+  path: ./flux/bastille/apps/tailscale/credentials
+  prune: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+  healthChecks:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: tailscale-eso
+      namespace: tailscale
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tailscale-operator
+  namespace: tailscale
+spec:
+  targetNamespace: tailscale
+  dependsOn:
+    - name: tailscale-eso
+  path: ./flux/bastille/apps/tailscale/operator
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  prune: true
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tailscale-connector
+  namespace: tailscale
+spec:
+  dependsOn:
+    - name: tailscale-operator
+  healthChecks:
+    - apiVersion: tailscale.com/v1alpha1
+      kind: Connector
+      name: bastille
+  healthCheckExprs:
+    - apiVersion: tailscale.com/v1alpha1
+      kind: Connector
+      current: >-
+        has(status.conditions) && status.conditions.exists(c, c.type == 'ConnectorReady' && c.status == 'True') &&
+        has(status.devices) && size(status.devices) == spec.replicas &&
+        status.devices.all(d, has(d.tailnetIPs) && size(d.tailnetIPs) > 0)
+  path: ./flux/bastille/apps/tailscale/connector
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  prune: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
