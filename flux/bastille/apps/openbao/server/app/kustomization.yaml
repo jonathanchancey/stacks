@@ -1,15 +1,16 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.config.k8s.io/kustomization_v1beta1.json
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../../../components/openbao-ca
-  - seal.sops.yaml
-  - ca.sops.yaml
-  - certificate.yaml
-  - rbac.yaml
-  - httproute.yaml
-  - server.yaml
-  - snapshot.yaml
+  - ./ca.sops.yaml
+  - ./certificate.yaml
+  - ./httproute.yaml
+  - ./rbac.yaml
+  - ./seal.sops.yaml
+  - ./server.yaml
+  - ./snapshot.yaml
 configurations:
   - kustomizeconfig.yaml
 configMapGenerator:
