@@ -11,6 +11,8 @@ spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
         tag: 5.4.0
+      verify:
+        provider: cosign
   interval: 1h
   values:
     controllers:
