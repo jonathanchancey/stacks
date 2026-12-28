@@ -4,29 +4,20 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: observability
 components:
-  - ../../components/privileged
-resources:
   - ../../components/public-ca
-  - ./kube-prometheus-stack/ks.yaml
-  - ./grafana-operator/ks.yaml
+resources:
+  - ./namespace.yaml
+  - ./blackbox-exporter/ks.yaml
+  - ./gatus/ks.yaml
   - ./grafana/ks.yaml
   - ./grafana-mcp/ks.yaml
+  - ./grafana-operator/ks.yaml
+  - ./kube-prometheus-stack/ks.yaml
   - ./loki/ks.yaml
   - ./promtail/ks.yaml
   - ./talos/ks.yaml
-  - ./blackbox-exporter/ks.yaml
-  - ./gatus/ks.yaml
-  - ./victoriametrics/ks.yaml
-  - ./victoria-metrics-operator/ks.yaml
   - ./victoria-collectors/ks.yaml
+  - ./victoria-metrics-operator/ks.yaml
   - ./victorialogs/ks.yaml
-patches:
-  - target:
-      kind: Namespace
-    patch: |-
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: unused
-        annotations:
-          volsync.backube/privileged-movers: "true"
+  - ./victoriametrics/ks.yaml
+  - ../../components/privileged/sops
