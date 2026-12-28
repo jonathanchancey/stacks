@@ -8,7 +8,7 @@ metadata:
 spec:
   targetNamespace: tailscale
   dependsOn:
-    - name: external-secrets-tailscale
+    - name: external-secrets
       namespace: external-secrets
     - name: openbao
       namespace: flux-system

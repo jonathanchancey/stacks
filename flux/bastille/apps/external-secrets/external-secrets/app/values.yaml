@@ -1,6 +1,8 @@
 leaderElect: true
-scopedRBAC: true
 rbac:
+  aggregateToAdmin: false
+  aggregateToEdit: false
+  aggregateToView: false
   serviceAccountTokenCreate: false
   servicebindings:
     create: false
