@@ -17,17 +17,25 @@ keep both routes private to the owner. share individual apps through separate pr
      "tagOwners": {
        "tag:k8s-operator": [],
        "tag:k8s": ["tag:k8s-operator"],
-       "tag:bastille-router": ["tag:k8s-operator"]
+       "tag:bastille-router": ["tag:k8s-operator"],
+       "tag:heaps": ["tag:k8s-operator"]
      },
      "grants": [
        {
          "src": ["autogroup:owner"],
          "dst": ["10.12.0.10/32", "10.12.0.11/32"],
          "ip": ["tcp:443"]
+       },
+       {
+         "src": ["tag:heaps"],
+         "dst": ["100.77.183.77/32"],
+         "ip": ["tcp:1969"]
        }
      ]
    }
    ```
+
+   `tag:heaps` belongs to the [rendezvous egress proxy](../flux-system/heaps/app/rendezvous.yaml).
 
 2. create an [oauth client](https://tailscale.com/docs/kubernetes-operator/install-operator)
    with write access to `General/Services`, `Devices/Core` and `Keys/Auth Keys`.

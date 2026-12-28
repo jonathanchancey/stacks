@@ -12,8 +12,20 @@ controller-side fetches of remote bases.
 
 [rbac](app/rbac.yaml) limits writes to deployments, services and http routes
 in `heaps`. [admission](app/admission.yaml) limits sites to
-`heaps-<name>.chancey.dev` on `network/edge`. [network policy](app/networkpolicy.yaml)
-allows ingress from that gateway on tcp 8080 and denies egress.
+`heaps-<name>.chancey.dev` on `network/edge`, or on `network/envoy-external`
+for public sites. [network policy](app/networkpolicy.yaml) allows ingress from
+those gateways on tcp 8080 and denies egress.
+
+## public sites
+
+public routes are reachable through cloudflare without a login. admission
+requires a random path prefix of at least 32 characters and a
+`heaps.chancey.dev/expires` label. a daily job in the private repository
+removes expired workloads from `main`, then flux deletes them.
+
+[rendezvous](app/rendezvous.yaml) can also reach one port on one tailnet
+device. when it expires, delete that file and the `tag:heaps` entries in the
+[tailnet policy](../../tailscale/readme.md#enroll-the-operator).
 
 ## release or pause
 
@@ -27,5 +39,5 @@ and route acceptance.
 
 set `suspend: true` on the workload reconciliation in git to pause updates.
 pause the source separately to stop fetching. existing workloads continue
-running. roll back by reverting the change on `main`. pruning is off and the reconciler
-cannot delete resources, so remove retired workloads explicitly.
+running. roll back by reverting the change on `main`. removing a workload from `main`
+deletes it from the cluster.
