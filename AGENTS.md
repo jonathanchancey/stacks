@@ -47,7 +47,7 @@ task test-all
 
 ## file patterns
 
-- `flux/<cluster>/apps/<namespace>/app` pattern within flux
+- `flux/<cluster>/apps/<namespace>/<app>/app` pattern within flux. read [apps](flux/bastille/apps/readme.md) before you add, reshape or rename one
 - `*.sops.yaml`: encrypted secrets
 - `ks.yaml`: flux kustomizations
 - `helmrelease.yaml`: flux helmrelease definitions
