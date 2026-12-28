@@ -12,7 +12,7 @@ new sensors on selected nodes appear automatically.
 
 1. use `talosctl` to inspect `/sys/class/hwmon` and `/sys/class/thermal` on the node.
 2. inspect `node_scrape_collector_success` for the `hwmon` and `thermal_zone` collectors.
-3. review the [node-exporter settings](../app/helm/values.yaml).
+3. review the [node-exporter settings](../app/helmrelease.yaml).
 
 sensor availability depends on the hardware and kernel drivers. some
 motherboard inputs have no wiring or calibration. thermal zones can repeat

@@ -3,25 +3,18 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app mosquitto
-  namespace: &namespace automation
+  name: mosquitto
 spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
   components:
     - ../../../../components/volsync/backup
   dependsOn:
     - name: volsync
       namespace: storage
   interval: 1h
-  retryInterval: 2m
-  timeout: 15m
   path: ./flux/bastille/apps/automation/mosquitto/app
   postBuild:
     substitute:
-      APP: *app
+      APP: mosquitto
       VOLSYNC_SCHEDULE: "25 * * * *"
       VOLSYNC_SOURCE_PVC: config-mosquitto-0
   prune: true
@@ -29,3 +22,4 @@ spec:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: automation

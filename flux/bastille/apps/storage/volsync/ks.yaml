@@ -3,50 +3,36 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app volsync
-  namespace: &namespace storage
+  name: volsync
 spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
   dependsOn:
     - name: openebs
-      namespace: storage
     - name: snapshot-controller
       namespace: kube-system
   interval: 1h
-  retryInterval: 2m
-  timeout: 15m
   path: ./flux/bastille/apps/storage/volsync/app
-  postBuild:
-    substitute:
-      APP: *app
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: storage
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: volsync-dashboards
-  namespace: storage
 spec:
-  targetNamespace: storage
   dependsOn:
     - name: grafana-dashboards
       namespace: observability
     - name: volsync
-      namespace: storage
+  interval: 1h
   path: ./flux/bastille/apps/storage/volsync/dashboards
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
+  targetNamespace: storage

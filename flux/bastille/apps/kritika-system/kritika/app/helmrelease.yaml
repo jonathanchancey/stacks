@@ -1,27 +1,16 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
-metadata:
-  name: kritika
-spec:
-  interval: 15m
-  layerSelector:
-    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
-    operation: copy
-  ref:
-    tag: 0.0.126
-  url: oci://ghcr.io/home-operations/charts/kritika
----
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: kritika
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: kritika
+    spec:
+      url: oci://ghcr.io/home-operations/charts/kritika
+      ref:
+        tag: 0.0.126
   interval: 1h
   values:
     replicas: 2

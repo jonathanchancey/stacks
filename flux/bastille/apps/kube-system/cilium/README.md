@@ -15,7 +15,7 @@ not trigger leaf renewal: after a ca change, renew both hubble certificates and
 verify relay connectivity. plan for a temporary interruption while peers reload
 the new trust material. do not delete the ca secret to repair a leaf certificate.
 
-cluster bootstrap must install cilium networking before cert-manager; enable this
-hubble configuration after cert-manager is ready. the helmrelease dependency
-enforces that order for gitops reconciliation. gateway https certificates remain
+cert-manager needs cilium networking first, so [bootstrap](../../../bootstrap/helmfile.yaml)
+starts hubble with helm-generated certificates. the helmrelease waits for
+cert-manager, then flux switches hubble to it. gateway https certificates remain
 separate in [chancey-dev.yaml](app/certs/chancey-dev.yaml).

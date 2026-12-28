@@ -2,7 +2,6 @@
 version: "3"
 
 vars:
-  KUBERNETES_RESOURCES_DIR: "{{.ROOT_DIR}}/flux/bastille/taskfiles/files"
   NODES:
     - name: sentinel-00
       ip: 10.131.128.10
@@ -72,33 +71,16 @@ tasks:
     dir: "{{.USER_WORKING_DIR}}"
     vars:
       CHART_URL:
-        sh: 'yq "select(.kind == \"OCIRepository\") | .spec.url" helmrelease.yaml'
+        sh: yq '.spec.chart.spec.url' helmrelease.yaml
       CHART_TAG:
-        sh: 'yq "select(.kind == \"OCIRepository\") | .spec.ref.tag" helmrelease.yaml'
+        sh: yq '.spec.chart.spec.ref.tag' helmrelease.yaml
     cmds:
       - helm show values {{.CHART_URL}} --version {{.CHART_TAG}} | code -
     preconditions:
       - sh: "test -f ./helmrelease.yaml"
-
-  template-ks:
-    desc: Generate new Bastille app deployment using app-template
-    dir: "{{.ROOT_DIR}}"
-    cmd: uv run tools/templates/bastille-app/generate.py {{.CLI_ARGS}}
 
   cilium-rollout:
     desc: Restart Cilium Deployment and Daemonset to apply changes
     cmds:
       - kubectl -n kube-system rollout restart deployment/cilium-operator
       - kubectl -n kube-system rollout restart ds/cilium
-
-  test-template-ks:
-    dir: "{{.ROOT_DIR}}"
-    cmds:
-      - |
-        uv run tools/templates/bastille-app/generate.py \
-          --app-name nginx-test \
-          --namespace nginx-test \
-          --image-repo nginx/nginx \
-          --image-tag latest \
-          --service-port 80
-      - tools/scripts/kubeconform.sh flux/bastille/apps/web/nginx-test/

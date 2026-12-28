@@ -1,31 +1,20 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
-metadata:
-  name: rook-ceph
-spec:
-  interval: 5m
-  layerSelector:
-    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
-    operation: copy
-  ref:
-    tag: 1.21.3
-  url: oci://ghcr.io/rook/rook-ceph
----
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: rook-ceph-operator
 spec:
-  interval: 1h
-  timeout: 15m
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/rook/rook-ceph
+      ref:
+        tag: 1.21.3
   driftDetection:
     mode: enabled
-  chartRef:
-    kind: OCIRepository
-    name: rook-ceph
+  interval: 1h
+  timeout: 15m
   values:
     csi:
       serviceMonitor:

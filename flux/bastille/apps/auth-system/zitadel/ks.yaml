@@ -3,42 +3,16 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: zitadel-repo
-  namespace: auth-system
+  name: zitadel
 spec:
-  interval: 1h
-  retryInterval: 2m
-  timeout: 15m
-  path: ./flux/bastille/apps/auth-system/zitadel/repo
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
-  wait: true
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: &app zitadel
-  namespace: &namespace auth-system
-spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
   dependsOn:
-    - name: zitadel-repo
-      namespace: auth-system
     - name: cloudnative-pg-cluster
       namespace: database
   interval: 1h
-  retryInterval: 2m
-  timeout: 15m
   path: ./flux/bastille/apps/auth-system/zitadel/app
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: auth-system

@@ -4,27 +4,25 @@ apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
   name: volsync
-  namespace: storage
 spec:
   interval: 1h
   url: https://perfectra1n.github.io/volsync/charts/
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: volsync
-  namespace: storage
 spec:
   chart:
     spec:
+      # keep this repository. the oci mirror renames the chart, so flux would reinstall volsync under new names.
       chart: volsync
       version: 0.18.5
       sourceRef:
         kind: HelmRepository
         name: volsync
-        namespace: storage
-  interval: 30m
-  timeout: 15m
+  interval: 1h
   postRenderers:
     - kustomize:
         patches:
@@ -37,6 +35,7 @@ spec:
               - op: add
                 path: /spec/endpoints/0/bearerTokenFile
                 value: /var/run/secrets/kubernetes.io/serviceaccount/token
+  timeout: 15m
   values:
     manageCRDs: true
     metrics:

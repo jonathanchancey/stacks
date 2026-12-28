@@ -3,42 +3,32 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app cert-manager
-  namespace: &namespace cert-manager
+  name: cert-manager
 spec:
-  targetNamespace: *namespace
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
+  interval: 1h
   path: ./flux/bastille/apps/cert-manager/cert-manager/app
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  interval: 1h
-  retryInterval: 1h
-  timeout: 5m
+  targetNamespace: cert-manager
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: cert-manager-dashboards
-  namespace: cert-manager
 spec:
-  targetNamespace: cert-manager
   dependsOn:
     - name: grafana-dashboards
       namespace: observability
     - name: cert-manager
-      namespace: cert-manager
+  interval: 1h
   path: ./flux/bastille/apps/cert-manager/cert-manager/dashboards
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
+  targetNamespace: cert-manager

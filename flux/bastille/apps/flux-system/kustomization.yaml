@@ -4,9 +4,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: flux-system
 components:
-  - ../../components/common
-resources:
   - ../../components/public-ca
+resources:
+  - ./namespace.yaml
+  # the only copy of the age key. kustomize-controller decrypts every app with it.
+  - ./sops-age.sops.yaml
   - ./flux-instance/ks.yaml
   - ./flux-operator/ks.yaml
   - ./flux-operator-mcp/ks.yaml

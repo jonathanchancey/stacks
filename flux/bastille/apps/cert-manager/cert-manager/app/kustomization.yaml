@@ -7,9 +7,3 @@ resources:
   - ./issuers/letsencrypt-prod.yaml
   - ./issuers/letsencrypt-stage.yaml
   - ./issuers/secret-cf-token.sops.yaml
-configMapGenerator:
-  - name: cert-manager-values
-    files:
-      - values.yaml=./helm/values.yaml
-generatorOptions:
-  disableNameSuffixHash: true

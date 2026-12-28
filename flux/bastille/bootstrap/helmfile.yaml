@@ -1,32 +1,34 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/helmfile
 
+# every release reads its chart, version and values from the helmrelease that flux adopts.
+
 helmDefaults:
   cleanupOnFail: true
+
+templates:
+  default:
+    chart: '{{ (fromYaml (tpl (readFile "templates/release.yaml.gotmpl") .)).chart }}'
+    version: '{{ (fromYaml (tpl (readFile "templates/release.yaml.gotmpl") .)).version }}'
+    values: [templates/values.yaml.gotmpl]
+
+defaultInherit: default
 
 releases:
   - name: cilium
     namespace: kube-system
-    chart: oci://quay.io/cilium/charts/cilium
-    version: 1.20.5
-    values: ["../apps/kube-system/cilium/app/helm/values.yaml"]
+    # cert-manager needs a cni first. flux switches hubble to cert-manager when it adopts the release.
+    set:
+      - name: hubble.tls.auto.method
+        value: helm
 
   - name: cert-manager
     namespace: cert-manager
-    chart: oci://quay.io/jetstack/charts/cert-manager
-    version: v1.21.3
-    values: ["../apps/cert-manager/cert-manager/app/helm/values.yaml"]
-    needs: ["kube-system/cilium"]
+    needs: [kube-system/cilium]
 
   - name: flux-operator
     namespace: flux-system
-    chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator
-    version: 0.64.0
-    values: ["../apps/flux-system/flux-operator/app/helm/values.yaml"]
 
   - name: flux-instance
     namespace: flux-system
-    chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-instance
-    version: 0.64.0
-    values: ["../apps/flux-system/flux-instance/app/helm/values.yaml"]
-    needs: ["flux-system/flux-operator"]
+    needs: [flux-system/flux-operator]

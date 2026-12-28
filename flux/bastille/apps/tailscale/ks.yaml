@@ -4,19 +4,12 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: tailscale-eso
-  namespace: tailscale
 spec:
-  targetNamespace: tailscale
   dependsOn:
     - name: external-secrets
       namespace: external-secrets
     - name: openbao
       namespace: flux-system
-  path: ./flux/bastille/apps/tailscale/credentials
-  prune: true
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   healthChecks:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
@@ -26,38 +19,38 @@ spec:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  interval: 1h
+  path: ./flux/bastille/apps/tailscale/credentials
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  targetNamespace: tailscale
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: tailscale-operator
-  namespace: tailscale
 spec:
-  targetNamespace: tailscale
   dependsOn:
     - name: tailscale-eso
+  interval: 1h
   path: ./flux/bastille/apps/tailscale/operator
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  prune: true
+  targetNamespace: tailscale
   wait: true
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: tailscale-connector
-  namespace: tailscale
 spec:
   dependsOn:
     - name: tailscale-operator
@@ -74,12 +67,10 @@ spec:
           has(c.observedGeneration) && c.observedGeneration == metadata.generation) &&
         has(status.devices) && size(status.devices) == spec.replicas &&
         status.devices.all(d, has(d.tailnetIPs) && size(d.tailnetIPs) > 0)
+  interval: 1h
   path: ./flux/bastille/apps/tailscale/connector
+  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  prune: true
-  interval: 1h
-  retryInterval: 2m
-  timeout: 5m

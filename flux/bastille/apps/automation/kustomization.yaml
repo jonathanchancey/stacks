@@ -3,22 +3,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: automation
+components:
+  - ../../components/public-ca
 resources:
   - ./namespace.yaml
-  - ../../components/public-ca
   - ./albedo/ks.yaml
   - ./backlog/ks.yaml
   - ./home-assistant/ks.yaml
   - ./mosquitto/ks.yaml
   - ./tldraw-office/ks.yaml
   - ./zigbee/ks.yaml
-patches:
-  - target:
-      kind: Namespace
-    patch: |-
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: unused
-        annotations:
-          volsync.backube/privileged-movers: "true"
