@@ -46,7 +46,7 @@ stringData:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: cloudflared-tunnel-eso
+  name: cloudflared-eso
   namespace: network
 stringData:
   TUNNEL_ID: 00000000-0000-0000-0000-000000000000

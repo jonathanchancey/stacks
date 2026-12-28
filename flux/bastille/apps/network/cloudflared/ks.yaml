@@ -72,10 +72,6 @@ spec:
       kind: ExternalSecret
       name: cloudflared-eso
       namespace: network
-    - apiVersion: external-secrets.io/v1
-      kind: ExternalSecret
-      name: cloudflared-tunnel-eso
-      namespace: network
   healthCheckExprs:
     - apiVersion: external-secrets.io/v1
       kind: ExternalSecret
