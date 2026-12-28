@@ -19,13 +19,13 @@ those gateways on tcp 8080 and denies egress.
 ## public sites
 
 public routes are reachable through cloudflare without a login. admission
-requires a random path prefix of at least 32 characters and a
-`heaps.chancey.dev/expires` label. a daily job in the private repository
-removes expired workloads from `main`, then flux deletes them.
+requires a path prefix of at least 32 characters. it is the only secret, so
+generate it with `openssl rand -hex 16`.
 
 [rendezvous](app/rendezvous.yaml) can also reach one port on one tailnet
-device. when it expires, delete that file and the `tag:heaps` entries in the
-[tailnet policy](../../tailscale/readme.md#enroll-the-operator).
+device. to remove it, delete that file and its entry in the
+[kustomization](app/kustomization.yaml) together, then the `tag:heaps` entries
+in the live [tailnet policy](../../tailscale/readme.md#enroll-the-operator).
 
 ## release or pause
 
@@ -39,5 +39,5 @@ and route acceptance.
 
 set `suspend: true` on the workload reconciliation in git to pause updates.
 pause the source separately to stop fetching. existing workloads continue
-running. roll back by reverting the change on `main`. removing a workload from `main`
-deletes it from the cluster.
+running. roll back by reverting the change on `main`. pruning is off and the reconciler
+cannot delete resources, so remove retired workloads explicitly.

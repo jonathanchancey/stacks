@@ -109,11 +109,9 @@ spec:
           : !has(object.metadata.annotations)
       message: annotate public routes only as cloudflare-proxied, and other routes not at all
     - expression: >-
-        !variables.public || (
-          object.metadata.?labels[?'heaps.chancey.dev/expires'].orValue('').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
-          object.spec.rules.all(r, r.matches.all(m,
-            m.path.type == 'PathPrefix' && m.path.value.matches('^/[a-z0-9]{32,}$'))))
-      message: give public routes an expiry date and a random path prefix of at least 32 characters
+        !variables.public || object.spec.rules.all(r, size(r.?matches.orValue([])) > 0 && r.matches.all(m,
+          m.path.type == 'PathPrefix' && m.path.value.matches('^/[a-z0-9]{32,}$')))
+      message: match public routes only on path prefixes of at least 32 random characters
     - expression: >-
         size(object.spec.rules) == 1 && object.spec.rules.all(r,
           !has(r.filters) && !has(r.retry) && size(r.backendRefs) == 1 &&

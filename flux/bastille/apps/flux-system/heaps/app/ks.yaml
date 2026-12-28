@@ -16,7 +16,7 @@ spec:
   retryInterval: 2m
   timeout: 5m
   path: ./deploy
-  prune: true
+  prune: false
   wait: true
   sourceRef:
     kind: GitRepository
