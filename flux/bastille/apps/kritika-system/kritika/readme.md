@@ -23,7 +23,7 @@ to keep it, or approve deletion of the disposable cache before recreating the cl
 
 ## chatgpt sign-in
 
-reviews and [renovate confidence scores](app/helmrelease.yaml#L44) use a chatgpt plus or pro plan. scores are advisory: merge gating and automatic approvals are disabled. indexing uses separately billed openrouter embeddings; chatgpt cannot supply embeddings.
+reviews and [renovate confidence scores](app/helmrelease.yaml#L33) use a chatgpt plus or pro plan. scores are advisory: merge gating and automatic approvals are disabled. indexing uses separately billed openrouter embeddings; chatgpt cannot supply embeddings.
 
 run these commands on the machine with your browser, using the same pod in both terminals:
 

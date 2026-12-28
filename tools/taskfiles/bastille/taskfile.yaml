@@ -72,9 +72,9 @@ tasks:
     dir: "{{.USER_WORKING_DIR}}"
     vars:
       CHART_URL:
-        sh: 'yq "select(.kind == \"OCIRepository\") | .spec.url" helmrelease.yaml'
+        sh: yq '.spec.chart.spec.url' helmrelease.yaml
       CHART_TAG:
-        sh: 'yq "select(.kind == \"OCIRepository\") | .spec.ref.tag" helmrelease.yaml'
+        sh: yq '.spec.chart.spec.ref.tag' helmrelease.yaml
     cmds:
       - helm show values {{.CHART_URL}} --version {{.CHART_TAG}} | code -
     preconditions:
