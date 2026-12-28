@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.config.k8s.io/component_v1alpha1.json
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# lets external secrets read one app's openbao records as that app's service account.
+resources:
+  - ./rbac.yaml
+  - ./secretstore.yaml
+configMapGenerator:
+  - name: "${APP}-openbao-ca"
+    files:
+      - ca.crt=../openbao-ca/ca.crt
+    options:
+      disableNameSuffixHash: true

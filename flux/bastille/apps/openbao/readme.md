@@ -17,6 +17,25 @@ for `openbao/openbao-operator` with audience `openbao`. exchange it at
 `auth/kubernetes/login` with role `operator` over tls using the
 [listener ca](../../components/openbao-ca/ca.crt).
 
+## app credentials
+
+each app keeps its runtime credentials in one record at
+`kv/<namespace>/<app>`. field names match the keys in the synced secret.
+credentials with their own readers go one level deeper, such as
+`kv/kritika-system/kritika/postgres-app`.
+
+the app's `credentials` directory lists the fields to sync into `<app>-eso`.
+the [openbao-sync component](../../components/openbao-sync/kustomization.yaml)
+adds a service account and store that log in with the app's role from
+[server.hcl](server/app/server.hcl). changes sync within 10 minutes.
+
+sops stays the source until the app reads its `-eso` secret. two records are
+copies with no sync, because their consumers read a fixed secret name:
+`kv/kube-system/csi-driver-smb` and `kv/rook-ceph/rook-ceph-operator`.
+
+change one field with `bao kv patch`. `bao kv put` replaces the whole record,
+and a missing field stops the sync.
+
 ## bootstrap
 
 [server.hcl](server/app/server.hcl) initializes an empty datastore. apply later
