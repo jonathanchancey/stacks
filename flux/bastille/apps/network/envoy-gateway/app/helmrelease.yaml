@@ -8,7 +8,7 @@ spec:
   chart:
     kind: OCIRepository
     spec:
-      url: oci://docker.io/envoyproxy/gateway-helm
+      url: oci://mirror.gcr.io/envoyproxy/gateway-helm
       ref:
         tag: 1.10.0
   driftDetection:

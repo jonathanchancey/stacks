@@ -8,17 +8,12 @@ prevents existing volumes from mounting. cephfs, nfs, and nvmeof are disabled.
 
 upgrade in order: rook operator, csi drivers, then cluster. the kustomization
 dependencies enforce this order. keep the driver chart release compatible with
-the ceph-csi-operator bundled in the rook chart. the upstream driver chart is
-sourced from its tagged git release because upstream publishes no oci chart.
+the ceph-csi-operator bundled in the rook chart. upstream publishes the driver
+chart to a helm repository only, so flux pulls it from the home-operations oci mirror.
 
 before migrating settings, save `drivers.csi.ceph.io` and
 `operatorconfigs.csi.ceph.io`, then compare their effective configuration with
 the rendered chart. verify existing volumes and a new pvc mount afterward.
-
-local `flux-local test --enable-helm` resolves git chart paths from the working
-directory. link the tagged upstream checkout's `deploy` directory into the repo
-root before testing, then remove the link. [ci](../../../../../.github/workflows/flux-diff.yaml)
-performs this setup automatically.
 
 rook's operator chart manages the csi image set through its `csi` values.
 helm drift detection keeps that configmap aligned with the chart defaults.

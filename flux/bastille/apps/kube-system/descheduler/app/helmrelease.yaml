@@ -5,15 +5,13 @@ kind: HelmRelease
 metadata:
   name: descheduler
 spec:
-  interval: 1h
   chart:
+    kind: OCIRepository
     spec:
-      chart: descheduler
-      version: 0.37.0
-      sourceRef:
-        kind: HelmRepository
-        name: descheduler
-        namespace: flux-system
+      url: oci://ghcr.io/home-operations/charts-mirror/descheduler
+      ref:
+        tag: 0.37.0
+  interval: 1h
   values:
     replicas: 2
     kind: Deployment
