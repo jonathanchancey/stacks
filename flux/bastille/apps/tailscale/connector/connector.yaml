@@ -1,0 +1,32 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/tailscale.com/proxyclass_v1alpha1.json
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: bastille
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  tailscale.com/parent-resource: bastille
+                  tailscale.com/parent-resource-type: connector
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/tailscale.com/connector_v1alpha1.json
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: bastille
+spec:
+  proxyClass: bastille
+  hostnamePrefix: bastille
+  replicas: 2
+  tags: [tag:bastille-router]
+  subnetRouter:
+    advertiseRoutes:
+      - 10.12.0.10/32
+      - 10.12.0.11/32
