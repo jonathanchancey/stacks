@@ -12,8 +12,8 @@ revision after ci passes. verify flux applied that revision before continuing.
 
 - [ ] prefer a single app token. the
       [external secrets operator](../external-secrets/external-secrets/app/helmrelease.yaml)
-      covers every namespace. it can read every kubernetes secret, so limit
-      access to its namespace to cluster administrators.
+      covers every namespace. it can read and change every kubernetes
+      secret, so limit access to its namespace to cluster administrators.
 - [ ] trace each field to its issuer and every consumer. check the rendered
       pod for `envFrom`, individual keys, file mounts, init containers and
       sidecars. check helm values, jobs and reload annotations too.
