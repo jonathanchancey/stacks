@@ -1,5 +1,4 @@
 leaderElect: true
-scopedRBAC: true
 rbac:
   serviceAccountTokenCreate: false
   servicebindings:

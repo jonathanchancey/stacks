@@ -43,6 +43,7 @@ task test-all
 - use `https://k8s-schemas.home-operations.com` for kubernetes and kustomize yaml schemas. upstream schemas remain appropriate for unpublished api versions, tool configuration, and chart values
 - always use ocirepository over helmrepository
 - avoid docker.io as a container registry
+- use the cluster-wide [external secrets operator](flux/bastille/apps/external-secrets/external-secrets/app/helmrelease.yaml) for every app. do not add another controller or set `scopedNamespace`
 
 ## file patterns
 

@@ -10,10 +10,10 @@ revision after ci passes. verify flux applied that revision before continuing.
 
 ## choose the next credential
 
-- [ ] prefer a single app token in a namespace with an existing
+- [ ] prefer a single app token. the
       [external secrets operator](../external-secrets/external-secrets/app/helmrelease.yaml)
-      controller. before adding a controller, check which secrets it could
-      read. keep flux decryption keys outside its reach.
+      covers every namespace. it can read every kubernetes secret, so limit
+      access to its namespace to cluster administrators.
 - [ ] trace each field to its issuer and every consumer. check the rendered
       pod for `envFrom`, individual keys, file mounts, init containers and
       sidecars. check helm values, jobs and reload annotations too.
