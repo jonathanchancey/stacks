@@ -69,7 +69,9 @@ spec:
     - apiVersion: tailscale.com/v1alpha1
       kind: Connector
       current: >-
-        has(status.conditions) && status.conditions.exists(c, c.type == 'ConnectorReady' && c.status == 'True') &&
+        has(status.conditions) && status.conditions.exists(c,
+          c.type == 'ConnectorReady' && c.status == 'True' &&
+          has(c.observedGeneration) && c.observedGeneration == metadata.generation) &&
         has(status.devices) && size(status.devices) == spec.replicas &&
         status.devices.all(d, has(d.tailnetIPs) && size(d.tailnetIPs) > 0)
   path: ./flux/bastille/apps/tailscale/connector

@@ -8,8 +8,9 @@ keep both routes private to the owner. share individual apps through separate pr
 ## enroll the operator
 
 1. review the [tailnet policy](https://tailscale.com/docs/reference/syntax/grants).
-   replace any default allow-all rule. grants and acls add together.
-   merge these entries into the policy, preserving unrelated rules.
+   grants and acls add together. remove or narrow any rule that lets
+   non-owners reach either gateway, including the default allow-all rule.
+   check wildcards, aliases and broader subnets before merging these entries.
 
    ```json
    {
@@ -53,13 +54,16 @@ kubectl -n tailscale get pods -l tailscale.com/parent-resource=bastille -o wide
 
 1. check that both pods run on different nodes. match the devices in
    `status.devices` to the [machines page](https://login.tailscale.com/admin/machines).
-2. approve only the two gateway routes on **both** devices. route approval
+2. before approving either route, run [policy tests](https://tailscale.com/docs/reference/syntax/policy-file#tests)
+   for tcp port 443 on both addresses. require `accept` for the owner and
+   `deny` for representative non-owners, including tagged devices and
+   members of any groups with subnet access.
+3. approve only the two gateway routes on **both** devices. route approval
    and the access grant are separate. leave exit nodes off.
-3. outside the lan, verify that both test clients accept routes. on linux,
+4. outside the lan, verify that both test clients accept routes. on linux,
    run `tailscale set --accept-routes`. test a sign-in through each gateway
    as the owner and confirm an ungranted identity cannot connect.
-   test each router alone before
-   relying on [failover](https://tailscale.com/docs/features/route-selection).
+   test each router alone before relying on [failover](https://tailscale.com/docs/features/route-selection).
 
 ## rotate or disconnect
 
