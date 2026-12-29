@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: copyparty-oidc
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: copyparty
+  # kanidm refreshes sessions without rechecking scopes, but it rebuilds the
+  # claims in the id token. check them so removed members lose access.
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: operators
+        action: Allow
+        principal:
+          jwt:
+            provider: kanidm
+            claims:
+              - name: copyparty_access
+                valueType: StringArray
+                values: [operator]
+  jwt:
+    providers:
+      - name: kanidm
+        issuer: https://idm.chancey.dev/oauth2/openid/copyparty
+        audiences: [copyparty]
+        extractFrom:
+          headers:
+            - name: &idToken x-id-token
+        remoteJWKS:
+          uri: https://idm.chancey.dev/oauth2/openid/copyparty/public_key.jwk
+  oidc:
+    provider:
+      issuer: https://idm.chancey.dev/oauth2/openid/copyparty
+    clientID: copyparty
+    clientSecret:
+      name: copyparty-kanidm-oauth2-credentials
+    redirectURL: https://copyparty.chancey.dev/oauth2/callback
+    logoutPath: /logout
+    forwardIDToken:
+      header: *idToken
+    # a signed-out fetch should return 401 without creating another login cookie.
+    denyRedirect:
+      headers:
+        - name: sec-fetch-dest
+          value: empty
+    scopes: [openid, profile, email]

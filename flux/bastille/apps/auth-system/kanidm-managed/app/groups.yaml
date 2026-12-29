@@ -1,0 +1,17 @@
+---
+# add people in kanidm, not here. a members list would replace anyone added there.
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: operators
+spec:
+  kanidmRef:
+    name: kanidm-managed
+---
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: users
+spec:
+  kanidmRef:
+    name: kanidm-managed

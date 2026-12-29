@@ -1,0 +1,92 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: copyparty
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+      verify:
+        provider: cosign
+  interval: 1h
+  values:
+    controllers:
+      copyparty:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/9001/copyparty-ac
+              tag: 1.20.29@sha256:f1ca6cdf8455e579b3aa593067741d5a8dbfa5af27bafc5c2796a31afb8258ed
+            env:
+              PYTHONUNBUFFERED: "1"
+              TZ: America/Los_Angeles
+              XDG_CONFIG_HOME: /state
+            probes:
+              liveness: &probe
+                enabled: true
+                type: HTTP
+                path: /?reset=/._
+                port: &port 3923
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 2Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # the nas grants write access to this user.
+        runAsUser: 3012
+        runAsGroup: 3012
+        fsGroup: 3012
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames: [copyparty.chancey.dev]
+        parentRefs:
+          - name: edge
+            namespace: network
+            sectionName: https
+    persistence:
+      config:
+        type: configMap
+        name: copyparty-configmap
+        globalMounts:
+          - path: /cfg
+            readOnly: true
+      files:
+        type: nfs
+        server: vents.internal
+        path: /mnt/scale-worm/bastille/garden
+        globalMounts:
+          - path: /w
+      state:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        storageClass: ceph-block
+        size: 5Gi
+        globalMounts:
+          - path: /state
+      tmp:
+        type: emptyDir
