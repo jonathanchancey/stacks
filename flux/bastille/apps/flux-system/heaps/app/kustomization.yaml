@@ -11,4 +11,3 @@ resources:
   - ./networkpolicy.yaml
   - ./rbac.yaml
   - ./rendezvous.yaml
-  - ./rendezvous-testing.yaml

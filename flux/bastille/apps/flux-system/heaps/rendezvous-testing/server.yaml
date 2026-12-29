@@ -5,6 +5,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: rendezvous-testing
   namespace: heaps
+  labels:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes: [ReadWriteOncePod]
   storageClassName: ceph-block
@@ -81,8 +83,12 @@ spec:
       ports:
         - protocol: TCP
           port: 1969
-    # the server hangs on shutdown without ntp.
-    - ports:
+    # the server hangs on shutdown without public ntp.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
         - protocol: UDP
           port: 123
 ---

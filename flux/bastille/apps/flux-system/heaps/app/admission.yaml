@@ -65,6 +65,8 @@ spec:
     - name: from-heaps
       expression: request.userInfo.username == 'system:serviceaccount:flux-system:heaps-reconciler'
   validations:
+    - expression: object.metadata.name != 'rendezvous-testing'
+      message: stacks manages the rendezvous-testing service
     - expression: >-
         !has(object.metadata.annotations) &&
         object.spec.type == 'ClusterIP' && !has(object.spec.externalIPs) &&
