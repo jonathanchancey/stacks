@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: copyparty-share
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: copyparty-share
+  jwt:
+    providers:
+      - name: cloudflare
+        issuer: https://${ACCESS_DOMAIN}
+        audiences: ["${COPYPARTY_AUD}"]
+        extractFrom:
+          headers:
+            - name: cf-access-jwt-assertion
+        remoteJWKS:
+          uri: https://${ACCESS_DOMAIN}/cdn-cgi/access/certs
+        claimToHeaders:
+          - claim: email
+            header: x-idp-email
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: signed-in
+        action: Allow
+        principal:
+          jwt:
+            provider: cloudflare
+            claims:
+              - name: type
+                values: [app]
+        cel: request.headers['x-idp-email'].matches('^[a-z0-9._+-]+@[a-z0-9.-]+$')

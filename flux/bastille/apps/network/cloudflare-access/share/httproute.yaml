@@ -1,0 +1,52 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/httproutefilter_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: reject-client-identity
+spec:
+  directResponse:
+    statusCode: 403
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: copyparty-share
+  annotations:
+    external-dns.alpha.kubernetes.io/cloudflare-proxied: "true"
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames: [share.chancey.dev]
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+  rules:
+    # reject client identities even while the jwt policy is being attached or removed.
+    - matches:
+        - headers:
+            - name: x-idp-email
+              type: RegularExpression
+              value: ".+"
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: reject-client-identity
+    - backendRefs:
+        - name: copyparty
+          port: 3923
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove:
+              - authorization
+              - cookie
+              - pw
+              - x-idp-groups
+              - cf-access-jwt-assertion
+              - cf-access-authenticated-user-email
+      timeouts:
+        request: 0s
