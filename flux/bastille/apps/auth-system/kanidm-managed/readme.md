@@ -21,6 +21,23 @@ the generated service is `kanidm-managed`, with https on `8443` and ldaps on
 flux checks the generated statefulset's readiness; authentication tests remain
 part of the private validation before cutover.
 
+## access groups
+
+git decides which [group](app/groups.yaml) an app admits. kanidm decides who is in it.
+
+- `operators` get full access, including apps with a single shared login at the proxy.
+- `users` get only apps that know who each person is.
+
+```sh
+kanidm group add-members operators <account> --name idm_admin
+kanidm group remove-members operators <account> --name idm_admin
+```
+
+to admit a group, name it in the app's `scopeMap`. kanidm refreshes sessions
+without checking the group again, so also check a claim at the proxy, as
+[copyparty](../../storage/copyparty/identity/securitypolicy.yaml) does. leave
+`members` out of the group manifests, or kaniop replaces everyone added in kanidm.
+
 ## server upgrades
 
 before merging an image update that migrates the database, retain a fresh

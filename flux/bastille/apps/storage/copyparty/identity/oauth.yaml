@@ -12,8 +12,14 @@ spec:
   redirectUrl:
     - https://copyparty.chancey.dev/oauth2/callback
   scopeMap:
-    - group: copyparty-users
+    - group: operators
       scopes: [openid, profile, email]
+  claimMap:
+    - name: copyparty_access
+      joinStrategy: array
+      valuesMap:
+        - group: operators
+          values: [operator]
   secretKeyAliases:
     clientSecret: [client-secret]
   strictRedirectUrl: true

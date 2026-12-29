@@ -1,16 +1,8 @@
 # copyparty
 
-[file sharing](https://copyparty.chancey.dev) for files on the nas.
-[envoy](identity/securitypolicy.yaml) signs people in with
-[kanidm](identity/oauth.yaml). members can read, change and delete every file.
-
-## membership
-
-git creates the `copyparty-users` group and leaves its members to kanidm.
-
-```sh
-kanidm group add-members copyparty-users <account> --name idm_admin
-```
+[file sharing](https://copyparty.chancey.dev) for files on the nas. people sign in
+with [kanidm](identity/oauth.yaml), and only `operators` get in. they can read,
+change and delete every file.
 
 ## storage
 
@@ -24,6 +16,10 @@ them if the pvc is lost. files added directly on the nas appear in search after
 a restart.
 
 ## access
+
+[envoy](identity/securitypolicy.yaml) checks the `copyparty_access` claim on every
+request. [add or remove people](../../auth-system/kanidm-managed/readme.md#access-groups)
+in kanidm. a removed member loses access within 15 minutes, when their token expires.
 
 [copyparty.conf](app/resources/copyparty.conf) gives everyone who reaches the pod
 full access. the [network policy](app/networkpolicy.yaml) admits only envoy, so
