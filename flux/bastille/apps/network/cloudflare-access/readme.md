@@ -42,7 +42,7 @@ two accounts. only then add the [opt-in pod label](share/networkpolicy.yaml)
 `chancey.dev/copyparty-identity: email` to copyparty in git.
 
 after approval, add `./cloudflare-access/share/ks.yaml` to the network
-resources. this publishes `share.chancey.dev` through the existing
+resources. this publishes `porch.chancey.dev` through the existing
 [tunnel](../cloudflared/app/resources/config.yaml). [envoy](share/securitypolicy.yaml)
 checks the access token against the team and application from opentofu.
 check that the public link asks for google, an unlisted account is refused

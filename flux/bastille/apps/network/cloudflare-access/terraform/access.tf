@@ -33,7 +33,7 @@ resource "cloudflare_zero_trust_access_application" "copyparty" {
   account_id                 = var.cloudflare_account_id
   name                       = "copyparty"
   type                       = "self_hosted"
-  domain                     = "share.chancey.dev"
+  domain                     = "porch.chancey.dev"
   app_launcher_visible       = false
   session_duration           = "1h"
   http_only_cookie_attribute = true

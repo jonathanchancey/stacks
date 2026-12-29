@@ -17,7 +17,7 @@ metadata:
     external-dns.alpha.kubernetes.io/cloudflare-proxied: "true"
     gatus.home-operations.com/enabled: "false"
 spec:
-  hostnames: [share.chancey.dev]
+  hostnames: [porch.chancey.dev]
   parentRefs:
     - name: envoy-external
       namespace: network
