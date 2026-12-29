@@ -1,0 +1,112 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/persistentvolumeclaim_v1.json
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rendezvous-testing
+  namespace: heaps
+spec:
+  accessModes: [ReadWriteOncePod]
+  storageClassName: ceph-block
+  resources:
+    requests:
+      storage: 5Gi
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/service_v1.json
+apiVersion: v1
+kind: Service
+metadata:
+  name: rendezvous-testing
+  namespace: heaps
+  annotations:
+    tailscale.com/expose: "true"
+    tailscale.com/hostname: rendezvous-testing
+    tailscale.com/tags: tag:heaps
+spec:
+  selector:
+    app.kubernetes.io/name: rendezvous-testing
+  ports:
+    - name: game
+      protocol: UDP
+      port: 8802
+      targetPort: 8802
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rendezvous-testing
+  namespace: heaps
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rendezvous-testing
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+          podSelector:
+            matchLabels:
+              tailscale.com/parent-resource: rendezvous-testing
+              tailscale.com/parent-resource-ns: heaps
+              tailscale.com/parent-resource-type: svc
+      ports:
+        - protocol: UDP
+          port: 8802
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # new server builds come from the rendezvous site's tailnet device.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+          podSelector:
+            matchLabels:
+              tailscale.com/parent-resource: rendezvous
+              tailscale.com/parent-resource-ns: tailscale
+              tailscale.com/parent-resource-type: svc
+      ports:
+        - protocol: TCP
+          port: 1969
+    # the server hangs on shutdown without ntp.
+    - ports:
+        - protocol: UDP
+          port: 123
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rendezvous-testing
+  namespace: tailscale
+spec:
+  podSelector:
+    matchLabels:
+      tailscale.com/parent-resource: rendezvous
+      tailscale.com/parent-resource-ns: tailscale
+      tailscale.com/parent-resource-type: svc
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: heaps
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rendezvous-testing
+      ports:
+        - protocol: TCP
+          port: 1969

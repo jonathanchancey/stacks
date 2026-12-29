@@ -29,6 +29,13 @@ claim from the deployment in `heaps` and wait for the rollout. then delete that
 file and its entry in the [kustomization](app/kustomization.yaml) together, and
 the `tag:heaps` entries in the live [tailnet policy](../../tailscale/readme.md#enroll-the-operator).
 
+## game servers
+
+[rendezvous-testing](app/rendezvous-testing.yaml) is a tailnet device with one
+udp port. its deployment and version live in `heaps`, and its saves stay on the
+claim. add a grant for `tag:heaps` on that port in the tailnet policy, then
+share the device with each player.
+
 ## release or pause
 
 the source follows `main` in the private repository. review `./render` before
