@@ -26,11 +26,12 @@ spec:
         variables.pod.?serviceAccountName.orValue('default') == 'default' &&
         !variables.pod.?automountServiceAccountToken.orValue(true) &&
         !has(variables.pod.imagePullSecrets) &&
-        variables.pod.?volumes.orValue([]).all(v, has(v.emptyDir)) &&
+        variables.pod.?volumes.orValue([]).all(v, has(v.emptyDir) ||
+          (has(v.persistentVolumeClaim) && v.persistentVolumeClaim.claimName == object.metadata.name)) &&
         variables.containers.all(c,
           !has(c.envFrom) &&
           c.?env.orValue([]).all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)))
-      message: use the default account with token mounting disabled, no secrets and only emptyDir volumes
+      message: use the default account with token mounting disabled, no secrets and only emptyDir volumes or the claim named after the deployment
     - expression: >-
         !has(object.spec.template.metadata.annotations) &&
         object.spec.template.metadata.labels['app.kubernetes.io/name'] == object.metadata.name
