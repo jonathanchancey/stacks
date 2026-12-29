@@ -23,7 +23,7 @@ for `heaps`. validate private workloads in their own repository.
 
 when you upgrade the cluster, update the kubernetes version, api capabilities
 and image platforms in [flate.yaml](flate.yaml). if a template needs a value
-from sops, add a dummy value to [flate-supply.yaml](flate-supply.yaml).
+from sops or openbao, add a dummy value to [flate-supply.yaml](flate-supply.yaml).
 
 ## update the toolchain
 

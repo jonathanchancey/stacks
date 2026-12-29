@@ -55,3 +55,49 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: kritika-system
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kritika-eso
+spec:
+  components:
+    - ../../../../components/openbao-sync
+  dependsOn:
+    - name: external-secrets
+      namespace: external-secrets
+    - name: openbao
+      namespace: flux-system
+  healthChecks:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: kritika-eso
+      namespace: kritika-system
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: kritika-postgres-owner-eso
+      namespace: kritika-system
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: kritika-postgres-app-eso
+      namespace: kritika-system
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: kritika-postgres-runner-eso
+      namespace: kritika-system
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  interval: 1h
+  path: ./flux/bastille/apps/kritika-system/kritika/credentials
+  postBuild:
+    substitute:
+      APP: kritika
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: kritika-system

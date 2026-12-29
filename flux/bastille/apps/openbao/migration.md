@@ -37,10 +37,11 @@ revision after ci passes. verify flux applied that revision before continuing.
 - [ ] copy the working fields together into one kv version. use a create-only
       write for a new path. stop on an existing record or conflicting values.
       keep plaintext out of files, arguments, logs and git.
-- [ ] add a separate [flux kustomization](../media/miniflux/ks.yaml) and
-      [credentials directory](../media/miniflux/credentials). scope token
-      requests to that service account. use a namespaced store, a distinct
-      target secret and an explicit list of fields. leave the app untouched.
+- [ ] add a separate [flux kustomization](../storage/kopia/ks.yaml) and
+      [credentials directory](../storage/kopia/credentials). attach the
+      [openbao-sync component](../../components/openbao-sync/kustomization.yaml)
+      for the service account and namespaced store. use a distinct target
+      secret and an explicit list of fields. leave the app untouched.
 - [ ] use [one property](../media/wunbot/credentials/discord.yaml) for a
       single token. read [related fields together](../media/miniflux/credentials/runtime.yaml)
       so they come from one version. test missing, empty and deleted data.
@@ -54,8 +55,12 @@ revision after ci passes. verify flux applied that revision before continuing.
 ## pr 2. switch one app
 
 - [ ] recheck the values before merge. add the sync to the app's
-      `dependsOn` in `ks.yaml`. change only the intended references in
-      `app/helmrelease.yaml`. keep the old secret and its owner intact.
+      `dependsOn` in `ks.yaml` if it needs the secret to start. leave it out
+      if openbao or external secrets depend on the app, or if only a route
+      policy reads the secret. change only the intended references, wherever
+      they are: the helmrelease, another manifest such as an issuer or security
+      policy, or `substituteFrom` in `ks.yaml`. keep the old secret and its
+      owner intact.
 - [ ] after merge, inspect the running pod's references. repeat the original
       operation and compare the result and response time. a healthy pod or a
       login redirect alone cannot prove that the issuer accepts the credential.
