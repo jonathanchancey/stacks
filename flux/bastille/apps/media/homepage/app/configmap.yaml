@@ -76,12 +76,20 @@ data:
           description: RSS Reader
       - tldraw office:
           href: https://tldraw.chancey.dev/
-          icon: mdi-drawing-box
+          icon: sh-tldraw.png
           description: collaborative whiteboard
       - kritika:
           href: https://kritika.chancey.dev/
-          icon: mdi-source-pull
+          icon: https://kritika.chancey.dev/favicon.svg
           description: code review
+      - backlog:
+          href: https://backlog.chancey.dev/
+          icon: mdi-clipboard-list-outline-#34D399
+          description: task board
+      - zigbee2mqtt:
+          href: https://zigbee.chancey.dev/
+          icon: zigbee2mqtt.png
+          description: zigbee devices
     - Management:
       - albedo:
           href: https://albedo.chancey.dev/
@@ -105,11 +113,11 @@ data:
           description: Identity Provider
       - openbao:
           href: https://openbao.chancey.dev/
-          icon: mdi-safe-square-outline
+          icon: sh-openbao.png
           description: secrets management
       - escalation:
           href: https://escalation.chancey.dev/
-          icon: mdi-shield-account-outline
+          icon: mdi-shield-account-outline-#F59E0B
           description: temporary kubernetes access
     - Monitoring:
       - Grafana:
@@ -122,7 +130,7 @@ data:
           description: Up/Down
       - victoriametrics:
           href: https://grafana.bastille.chancey.dev/explore
-          icon: mdi-chart-line-#60A5FA
+          icon: si-victoriametrics-#60A5FA
           description: explore metrics
       - Flux:
           href: https://flux.chancey.dev/
@@ -137,6 +145,10 @@ data:
           href: https://kopia.chancey.dev/
           icon: si-kubernetes-#326CE5
           description: PVC Backup
+      - ceph:
+          href: https://ceph.bastille.chancey.dev/
+          icon: ceph.png
+          description: cluster storage
     - Network:
       - Unifi Dream Machine:
           href: https://intrepid.chancey.dev
