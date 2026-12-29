@@ -15,7 +15,7 @@ spec:
   claimRef:
     name: rendezvous
     namespace: heaps
-  mountOptions: [nfsvers=4.2, hard, noatime]
+  mountOptions: [nfsvers=4.2, hard, noatime, ro]
   nfs:
     server: vents.internal
     # a folder in copyparty. create it there before the site mounts it.
