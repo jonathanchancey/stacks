@@ -12,7 +12,7 @@ spec:
     matchExpressions:
       - key: kubernetes.io/metadata.name
         operator: In
-        values: [auth-system, automation]
+        values: [auth-system, automation, storage]
   oauth2ClientNamespaceSelector: *identityNamespaces
   image: docker.io/kanidm/server:1.12.4@sha256:d3396a198aea55b079f771d0dcdb46550cd5fee4aaa250beaad0678dbb0eb011
   disableUpgradeChecks: false

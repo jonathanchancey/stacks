@@ -1,0 +1,19 @@
+---
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: copyparty
+spec:
+  kanidmRef:
+    name: kanidm-managed
+    namespace: auth-system
+  displayname: copyparty
+  origin: https://copyparty.chancey.dev
+  redirectUrl:
+    - https://copyparty.chancey.dev/oauth2/callback
+  scopeMap:
+    - group: copyparty-users
+      scopes: [openid, profile, email]
+  secretKeyAliases:
+    clientSecret: [client-secret]
+  strictRedirectUrl: true
