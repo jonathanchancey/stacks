@@ -23,7 +23,8 @@ requires a path prefix of at least 32 characters. it is the only secret, so
 generate it with `openssl rand -hex 16`.
 
 [rendezvous](app/rendezvous.yaml) can also reach one port on one tailnet
-device. to remove it, delete that file and its entry in the
+device, and reads downloads from the `rendezvous` folder in
+[copyparty](../../storage/copyparty/readme.md). to remove it, delete that file and its entry in the
 [kustomization](app/kustomization.yaml) together, then the `tag:heaps` entries
 in the live [tailnet policy](../../tailscale/readme.md#enroll-the-operator).
 

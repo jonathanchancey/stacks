@@ -1,4 +1,43 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/persistentvolume_v1.json
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: heaps-rendezvous
+  labels:
+    heaps.chancey.dev/expires: "2027-01-28"
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes: [ReadOnlyMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    name: rendezvous
+    namespace: heaps
+  mountOptions: [nfsvers=4.2, hard, noatime]
+  nfs:
+    server: vents.internal
+    # a folder in copyparty. create it there before the site mounts it.
+    path: /mnt/scale-worm/bastille/garden/copyparty/rendezvous
+    readOnly: true
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/persistentvolumeclaim_v1.json
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rendezvous
+  namespace: heaps
+  labels:
+    heaps.chancey.dev/expires: "2027-01-28"
+spec:
+  accessModes: [ReadOnlyMany]
+  storageClassName: ""
+  volumeName: heaps-rendezvous
+  resources:
+    requests:
+      storage: 1Gi
+---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/service_v1.json
 apiVersion: v1
 kind: Service
