@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: cloudflare-access-eso
+spec:
+  refreshInterval: 10m
+  secretStoreRef:
+    kind: SecretStore
+    name: cloudflare-eso
+  target:
+    name: cloudflare-access-eso
+    template:
+      mergePolicy: Replace
+      data:
+        access_api_token: '{{ index (regexFindAll "^\\S+$" (mustFromJson .runtime).access_api_token 1) 0 }}'
+        kanidm_token: '{{ index (regexFindAll "^\\S+$" (mustFromJson .runtime).kanidm_token 1) 0 }}'
+  data:
+    - secretKey: runtime
+      remoteRef:
+        key: network/cloudflare

@@ -1,0 +1,58 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/infra.contrib.fluxcd.io/terraform_v1alpha2.json
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
+  name: cloudflare-access
+spec:
+  approvePlan: auto
+  backendConfig:
+    disable: true
+  backendConfigsFrom:
+    - kind: Secret
+      name: cloudflare-eso
+      keys:
+        - bucket
+        - access_key
+        - secret_key
+  interval: 10m
+  path: ./flux/bastille/apps/network/cloudflare-access/terraform
+  runnerPodTemplate:
+    spec:
+      env:
+        - name: DISABLE_TF_LOGS
+          value: "1"
+        - name: SSL_CERT_FILE
+          value: /etc/ssl/certs/ca-certificates.crt
+        - name: SSL_CERT_DIR
+          value: /etc/ssl/certs
+      volumeMounts:
+        - name: public-ca
+          mountPath: /etc/ssl/certs
+          readOnly: true
+      volumes:
+        - name: public-ca
+          configMap:
+            name: public-ca-bundle-20261020
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  varsFrom:
+    - kind: Secret
+      name: cloudflare-eso
+      varsKeys:
+        - cloudflare_account_id
+        - state_passphrase
+    - kind: Secret
+      name: cloudflare-access-eso
+      varsKeys:
+        - access_api_token
+        - kanidm_token
+  writeOutputsToSecret:
+    name: copyparty-access
+    labels:
+      reconcile.fluxcd.io/watch: Enabled
+    outputs:
+      - access_domain:ACCESS_DOMAIN
+      - copyparty_aud:COPYPARTY_AUD

@@ -50,3 +50,13 @@ metadata:
   namespace: network
 stringData:
   TUNNEL_ID: 00000000-0000-0000-0000-000000000000
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/secret_v1.json
+apiVersion: v1
+kind: Secret
+metadata:
+  name: copyparty-access
+  namespace: network
+stringData:
+  ACCESS_DOMAIN: example.cloudflareaccess.com
+  COPYPARTY_AUD: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
