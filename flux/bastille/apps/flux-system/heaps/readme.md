@@ -31,10 +31,11 @@ the `tag:heaps` entries in the live [tailnet policy](../../tailscale/readme.md#e
 
 ## game servers
 
-[rendezvous-testing](rendezvous-testing/server.yaml) is a tailnet device with one
-udp port. its deployment and version live in `heaps`, and its saves stay on the
-claim, which flux never prunes. in the tailnet policy, grant `autogroup:shared`
-access to `tag:heaps` on `udp:8802`, then share the device with each player.
+[rendezvous-career](rendezvous-career/server.yaml) and
+[rendezvous-testing](rendezvous-testing/server.yaml) are tailnet devices with one
+udp port each. their deployments and versions live in `heaps`, and saves stay on the
+claims, which flux never prunes. in the tailnet policy, grant `autogroup:shared`
+access to `tag:heaps` on `udp:8802`, then share a device with each player.
 
 ## release or pause
 
