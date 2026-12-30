@@ -32,10 +32,17 @@ the `tag:heaps` entries in the live [tailnet policy](../../tailscale/readme.md#e
 ## game servers
 
 [rendezvous-career](rendezvous-career/server.yaml) and
-[rendezvous-testing](rendezvous-testing/server.yaml) are tailnet devices with one
-udp port each. their deployments and versions live in `heaps`, and saves stay on the
-claims, which flux never prunes. in the tailnet policy, grant `autogroup:shared`
-access to `tag:heaps` on `udp:8802`, then share a device with each player.
+[rendezvous-testing](rendezvous-testing/server.yaml) use `udp:8802` for gameplay.
+their deployments and versions live in `heaps`. saves stay on claims that flux
+never prunes.
+
+share each device with its players. keep the existing tailnet grant for the owner
+and `autogroup:shared` to `tag:heaps` on `udp:8802`. group recovery also needs
+`tcp:8802` on that grant. both games have the same players. the tcp grant is
+pending and must be confirmed separately before testing recovery over tailscale.
+
+only testing exposes tcp through its service and network policy. the grant alone
+does not enable recovery on career.
 
 ## release or pause
 

@@ -32,6 +32,10 @@ spec:
       protocol: UDP
       port: 8802
       targetPort: 8802
+    - name: recovery
+      protocol: TCP
+      port: 8802
+      targetPort: 8802
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/networking.k8s.io/networkpolicy_v1.json
 apiVersion: networking.k8s.io/v1
@@ -56,6 +60,8 @@ spec:
               tailscale.com/parent-resource-type: svc
       ports:
         - protocol: UDP
+          port: 8802
+        - protocol: TCP
           port: 8802
   egress:
     - to:
