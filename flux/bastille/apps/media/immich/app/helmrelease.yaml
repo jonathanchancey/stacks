@@ -113,7 +113,7 @@ spec:
                 }
             image:
               repository: alangrainger/immich-public-proxy
-              tag: 4.2.0
+              tag: 4.3.2
             resources:
               requests:
                 cpu: 50m
