@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
+      base: ${{ steps.changes.outputs.base }}
       tooling: ${{ steps.changes.outputs.tooling }}
       workflows: ${{ steps.changes.outputs.workflows }}
       render: ${{ steps.changes.outputs.render }}
@@ -97,9 +98,15 @@ jobs:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: install nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: check sops recipients
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.base }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: nix develop --no-update-lock-file --command python3 tools/scripts/check_sops.py "$BASE_SHA" "$HEAD_SHA"
       - name: check public ca trust
         run: nix develop --no-update-lock-file --command python3 tools/scripts/check-public-ca.py flux/bastille/components/public-ca/ca-bundle.crt
       - name: test full flux tree and schemas

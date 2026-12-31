@@ -24,7 +24,6 @@ includes:
   bastille: tools/taskfiles/bastille
   flux: tools/taskfiles/flux
   openbao: tools/taskfiles/openbao
-  sops: tools/taskfiles/sops
   theseus: tools/taskfiles/theseus
 
 tasks:

@@ -40,6 +40,7 @@ task test-all
 ## implementation notes
 
 - flux reconciles on main push
+- use openbao and eso for new runtime credentials. for new or changed sops values, follow the [recipient policy](flux/bastille/bootstrap/sops.md) and verify that the intended reader can decrypt. stop if the reader is unsupported or unverified. leave talos secrets unchanged.
 - use `https://k8s-schemas.home-operations.com` for kubernetes and kustomize yaml schemas. upstream schemas remain appropriate for unpublished api versions, tool configuration, and chart values
 - always use ocirepository over helmrepository
 - avoid docker.io as a container registry
