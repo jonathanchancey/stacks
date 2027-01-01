@@ -24,7 +24,7 @@ spec:
           backport-websocket-guard:
             image: &zigbeeImage
               repository: ghcr.io/koenkk/zigbee2mqtt
-              tag: 2.14.2@sha256:addbfb08fcef2e4477de1535636118241e10d13e898fbe4d9faba8a4d7396311
+              tag: 2.15.0@sha256:f173c54df9b0570dac089f90b030afef725e635b9d84c3cec7018548e5debe6e
             command: [node, -e]
             args:
               # backport koenkk/zigbee2mqtt#33275 while using the 2.14.2 transport.
